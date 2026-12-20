@@ -7,7 +7,8 @@ Todos os caminhos listados abaixo apontam para arquivos reais presentes em `publ
 | Asset | Localização | Formato | Resolução | Finalidade | Situação |
 |---|---|---|---|---|---|
 | Tela Inicial | `public/assets/ui/backgrounds/title_screen.png` | PNG | 900×1600 | Tela de título 2.5D HD | Produzido (Original) |
-| Santuário Principal | `public/assets/environments/main_hub/sanctuary_hub.png` | PNG | 900×1600 | Hub Principal (Bosque Astral) | Produzido (Original) |
+| Ilha Flutuante 3D — Cidadela | `public/assets/environments/main_hub/citadel_island.png` | PNG | 900×1600 | Mapa interativo 3D da Cidadela (6 edifícios integrados) | Produzido (Original) |
+| Santuário Principal | `public/assets/environments/main_hub/sanctuary_hub.png` | PNG | 900×1600 | Cenário do Bosque Astral | Produzido (Original) |
 | Campo de Batalha Cap. 1 | `public/assets/environments/battlefields/emerald_glade_bg.png` | PNG | 1280×720 | Arena Bosque Esmeralda | Produzido (Original) |
 | Campo de Batalha Cap. 2 | `public/assets/environments/battlefields/sunken_ruins_bg.png` | PNG | 1280×720 | Arena Ruínas de Aethel | Produzido (Original) |
 | Campo de Batalha Cap. 3 | `public/assets/environments/battlefields/astral_citadel_bg.png` | PNG | 1280×720 | Arena Cidadela Astral | Produzido (Original) |
