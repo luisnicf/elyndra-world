@@ -1,0 +1,45 @@
+# Dependencies & web build outputs
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+scripts/tmp/
+.DS_Store
+Thumbs.db
+
+# Environment secrets & signing keys (NEVER commit)
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+key.properties
+google-services.json
+
+# Android generated build artifacts & synced web bundle (keep Gradle wrapper & source files!)
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor-cordova-android-plugins/
+*.apk
+*.aab
+*.ap_
+
+# iOS (not initialized yet)
+ios/

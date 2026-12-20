@@ -1,0 +1,264 @@
+:root {
+  --bg-abyss: #070b14;
+  --bg-panel: rgba(13, 20, 36, 0.88);
+  --bg-panel-solid: #10182b;
+  --bg-panel-elevated: rgba(20, 30, 52, 0.92);
+  --gold-primary: #d8b266;
+  --gold-bright: #f5d88e;
+  --gold-deep: #8c6a2b;
+  --emerald: #2ec492;
+  --violet: #8b5cf6;
+  --astral: #5ea8e6;
+  --crimson: #e05353;
+  --ivory: #f4ecdc;
+  --muted: #9eb0cb;
+  --border-gold: rgba(216, 178, 102, 0.42);
+  --border-gold-strong: rgba(245, 216, 142, 0.78);
+  --font-display: 'Cinzel', Georgia, serif;
+  --font-brand: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 20%, #15213d 0%, #070b14 68%, #04070d 100%);
+  color: var(--ivory);
+  font-family: var(--font-body);
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Desktop framing around the vertical mobile RPG screen */
+.elyndra-viewport-backdrop {
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.elyndra-mobile-frame {
+  width: 100%;
+  max-width: 440px;
+  height: 100dvh;
+  max-height: 920px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-abyss);
+  box-shadow:
+    0 0 0 1px rgba(216, 178, 102, 0.3),
+    0 24px 80px rgba(0, 0, 0, 0.85),
+    0 0 60px rgba(46, 196, 146, 0.12);
+}
+
+@media (min-width: 500px) and (min-height: 760px) {
+  .elyndra-mobile-frame {
+    height: min(94dvh, 880px);
+    border-radius: 26px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+.font-brand {
+  font-family: var(--font-brand);
+  letter-spacing: 0.08em;
+}
+
+/* Ornate Fantasy Panel */
+.fantasy-panel {
+  background: linear-gradient(180deg, rgba(21, 31, 54, 0.92) 0%, rgba(11, 17, 32, 0.94) 100%);
+  border: 1px solid var(--border-gold);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 1px 0 rgba(245, 216, 142, 0.24),
+    inset 0 -10px 24px rgba(4, 8, 18, 0.45),
+    0 10px 28px rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(10px);
+  position: relative;
+}
+
+.fantasy-panel::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 13px;
+  border: 1px solid rgba(216, 178, 102, 0.14);
+  pointer-events: none;
+}
+
+/* Ornate Fantasy Buttons */
+.fantasy-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  border-radius: 12px;
+  padding: 11px 18px;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.18s ease, box-shadow 0.2s ease;
+  border: 1px solid var(--gold-bright);
+  color: #161108;
+  background: linear-gradient(180deg, #fae2a3 0%, #d8b266 52%, #b08538 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 6px 18px rgba(0, 0, 0, 0.45),
+    0 0 18px rgba(216, 178, 102, 0.25);
+}
+
+.fantasy-btn:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.fantasy-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.fantasy-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.45);
+}
+
+.fantasy-btn-emerald {
+  color: #f3fff9;
+  border-color: rgba(110, 231, 183, 0.85);
+  background: linear-gradient(180deg, #34d399 0%, #19946b 55%, #0f684b 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 6px 18px rgba(0, 0, 0, 0.45),
+    0 0 18px rgba(46, 196, 146, 0.3);
+}
+
+.fantasy-btn-astral {
+  color: #f4f7ff;
+  border-color: rgba(167, 139, 250, 0.85);
+  background: linear-gradient(180deg, #8b5cf6 0%, #5b32b8 55%, #3c1f82 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 6px 18px rgba(0, 0, 0, 0.45),
+    0 0 18px rgba(139, 92, 246, 0.32);
+}
+
+.fantasy-btn-ghost {
+  color: var(--ivory);
+  border-color: var(--border-gold);
+  background: linear-gradient(180deg, rgba(28, 41, 68, 0.85) 0%, rgba(14, 21, 38, 0.92) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(245, 216, 142, 0.2),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.fantasy-btn-crimson {
+  color: #fff5f5;
+  border-color: rgba(248, 113, 113, 0.8);
+  background: linear-gradient(180deg, #e05353 0%, #a52727 100%);
+}
+
+/* Custom sleek fantasy scrollbar */
+.scroll-fantasy {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(216, 178, 102, 0.38) transparent;
+}
+
+.scroll-fantasy::-webkit-scrollbar {
+  width: 4px;
+}
+
+.scroll-fantasy::-webkit-scrollbar-thumb {
+  background: rgba(216, 178, 102, 0.38);
+  border-radius: 99px;
+}
+
+/* Rarity borders */
+.rarity-legendary {
+  border-color: #f5d88e !important;
+  box-shadow: 0 0 18px rgba(245, 216, 142, 0.35);
+}
+
+.rarity-epic {
+  border-color: #b78bfa !important;
+  box-shadow: 0 0 16px rgba(139, 92, 246, 0.32);
+}
+
+.rarity-rare {
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 12px rgba(96, 165, 250, 0.25);
+}
+
+/* Subtle floating animation for 2.5D atmosphere */
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes pulseAura {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes moteDrift {
+  0% {
+    transform: translateY(0) translateX(0) scale(0.7);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(-130px) translateX(18px) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.6s ease-in-out infinite;
+}
+
+.animate-pulse-aura {
+  animation: pulseAura 2.4s ease-in-out infinite;
+}
+
+.gold-text-gradient {
+  background: linear-gradient(180deg, #fff6d6 0%, #f5d88e 48%, #c99742 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
