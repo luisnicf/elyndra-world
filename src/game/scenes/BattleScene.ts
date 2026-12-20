@@ -14,7 +14,7 @@ import { assetUrl } from '@/utils/assets';
 
 export interface BattleSceneBridge {
   config: CombatConfig;
-  initialSpeed: 1 | 2;
+  initialSpeed: 1 | 2 | 4;
   onHudUpdate: (data: {
     allies: BattleUnitSnapshot[];
     enemies: BattleUnitSnapshot[];
@@ -55,7 +55,7 @@ export class BattleScene extends Phaser.Scene {
   private vfx!: CombatVfxSystem;
   private unitSprites = new Map<string, CombatUnitSprite>();
   private bgImage!: Phaser.GameObjects.Image;
-  private speedMultiplier: 1 | 2 = 1;
+  private speedMultiplier: 1 | 2 | 4 = 1;
   private paused = false;
   private hudSyncAccumulator = 0;
   private completionDispatched = false;
@@ -165,7 +165,7 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  setBattleSpeed(speed: 1 | 2) {
+  setBattleSpeed(speed: 1 | 2 | 4) {
     this.speedMultiplier = speed;
   }
 
@@ -198,7 +198,7 @@ export class BattleScene extends Phaser.Scene {
   update(_time: number, deltaMs: number) {
     if (!this.engine || this.paused || this.engine.finished) return;
 
-    const dtSec = Math.min(0.06, (deltaMs / 1000) * this.speedMultiplier);
+    const dtSec = Math.min(0.1, (deltaMs / 1000) * this.speedMultiplier);
     const events = this.engine.step(dtSec);
     this.processEvents(events);
 

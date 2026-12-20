@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { BattleScene, type BattleSceneBridge } from '@/game/scenes/BattleScene';
 
 export interface PhaserBattleHandle {
-  setSpeed: (speed: 1 | 2) => void;
+  setSpeed: (speed: 1 | 2 | 4) => void;
   setAutoUltimate: (auto: boolean) => void;
   setPaused: (paused: boolean) => void;
   triggerUltimate: (uid: string) => void;

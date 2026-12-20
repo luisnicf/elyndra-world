@@ -1,16 +1,16 @@
 import React from 'react';
 import {
   Castle,
-  Users,
-  Map,
+  Compass,
+  Swords,
+  Shield,
   Sparkles,
-  Backpack,
   Settings,
   Coins,
   Gem,
-  Flame,
+  Zap,
 } from 'lucide-react';
-import { ptBR } from '@/i18n/pt-BR';
+import { QUESTS } from '@/data/quests/quests';
 import { useGameStore } from '@/store/useGameStore';
 import type { ScreenId } from '@/types/game';
 import { assetUrl } from '@/utils/assets';
@@ -18,11 +18,11 @@ import { computeTeamPower, formatNumber } from '@/utils/stats';
 import { ToastBanner } from '@/components/ui/FantasyPrimitives';
 
 const NAV_ITEMS: { id: ScreenId; label: string; icon: React.ReactNode }[] = [
-  { id: 'hub', label: ptBR.nav.hub, icon: <Castle size={19} /> },
-  { id: 'heroes', label: ptBR.nav.heroes, icon: <Users size={19} /> },
-  { id: 'campaign', label: ptBR.nav.campaign, icon: <Map size={19} /> },
-  { id: 'summon', label: ptBR.nav.summon, icon: <Sparkles size={19} /> },
-  { id: 'inventory', label: ptBR.nav.inventory, icon: <Backpack size={19} /> },
+  { id: 'citadel', label: 'Cidadela', icon: <Castle size={20} /> },
+  { id: 'wilds', label: 'Terras', icon: <Compass size={20} /> },
+  { id: 'campaign', label: 'Campanha', icon: <Swords size={22} /> },
+  { id: 'heroes', label: 'Heróis', icon: <Shield size={20} /> },
+  { id: 'summon', label: 'Altar', icon: <Sparkles size={20} /> },
 ];
 
 export function MobileShell({
@@ -43,38 +43,49 @@ export function MobileShell({
     save.equipmentInventory
   );
 
+  const claimableQuests = QUESTS.filter(
+    (q) => !save.claimedQuests.includes(q.id) && q.getProgress(save) >= q.target
+  ).length;
+  const canSummon = save.resources.astralCrystals >= 250;
+  const today = new Date().toISOString().slice(0, 10);
+  const hasBounty = save.claimedBountiesDate !== today;
+
   return (
     <div className="elyndra-viewport-backdrop">
       <div className="elyndra-mobile-frame">
         <ToastBanner toast={toast} />
 
-        {/* Persistent Top Resource HUD */}
+        {/* Warm Wood & Gold Top Profile Bar (matching classic AFK RPG header) */}
         {!hideChrome && (
           <header
             style={{
               position: 'relative',
-              zIndex: 30,
-              padding: '10px 12px 9px',
+              zIndex: 35,
+              padding: '7px 10px',
               background:
-                'linear-gradient(180deg, rgba(7,11,20,0.96) 0%, rgba(12,18,34,0.88) 100%)',
-              borderBottom: '1px solid rgba(216, 178, 102, 0.32)',
+                'linear-gradient(180deg, #4b311e 0%, #321f13 62%, #24160d 100%)',
+              borderBottom: '2px solid #a87d43',
+              boxShadow: '0 4px 14px rgba(0,0,0,0.55)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: 8,
+              gap: 6,
             }}
           >
-            {/* Player crest & power */}
+            {/* Ornate Circular Avatar + Name + Level + Power */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
               <div
                 style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 10,
-                  border: '1.5px solid #f5d88e',
+                  position: 'relative',
+                  width: 44,
+                  height: 44,
+                  borderRadius: '50%',
+                  border: '2.5px solid #9ad7ff',
+                  boxShadow:
+                    '0 0 0 2px #7c5222, 0 0 12px rgba(140, 242, 255, 0.45)',
                   overflow: 'hidden',
                   flexShrink: 0,
-                  background: '#111a2e',
+                  background: '#1c1428',
                 }}
               >
                 <img
@@ -83,40 +94,83 @@ export function MobileShell({
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
               </div>
-              <div style={{ minWidth: 0 }}>
+
+              <div style={{ minWidth: 0, lineHeight: 1.15 }}>
                 <div
-                  className="font-display"
                   style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    color: '#f5d88e',
+                    fontSize: 12,
+                    fontWeight: 800,
+                    color: '#fff6e5',
+                    textShadow: '0 1px 3px #000',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                   }}
                 >
-                  Nv.{save.playerLevel} · {formatNumber(teamPower)}
+                  {save.playerName}
                 </div>
-                <div style={{ fontSize: 9.5, color: '#9eb0cb' }}>
-                  Fase {save.campaign.highestStageId}
+                <div style={{ fontSize: 10, color: '#e6cfa3', fontWeight: 600 }}>
+                  Nv. {save.playerLevel}
+                </div>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 3,
+                    fontSize: 11,
+                    fontWeight: 900,
+                    color: '#ffd86b',
+                    textShadow: '0 1px 2px #000',
+                  }}
+                >
+                  <Zap size={11} fill="#ffd86b" />
+                  {formatNumber(teamPower)}
                 </div>
               </div>
             </div>
 
-            {/* Resources strip */}
+            {/* Recessed Bronze Resource Counters (Gold & Astral Crystals) + Settings */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <ResourcePill
-                icon={<Coins size={12} color="#f5d88e" />}
+              <BronzeResourcePill
+                icon={
+                  <span
+                    style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: '50%',
+                      background: 'radial-gradient(circle, #ffe899 0%, #c8861d 100%)',
+                      border: '1px solid #fff3c4',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Coins size={11} color="#4d2c04" />
+                  </span>
+                }
                 value={formatNumber(save.resources.gold)}
               />
-              <ResourcePill
-                icon={<Flame size={12} color="#34d399" />}
-                value={formatNumber(save.resources.soulEssence)}
-              />
-              <ResourcePill
-                icon={<Gem size={12} color="#93c5fd" />}
+
+              <BronzeResourcePill
+                icon={
+                  <span
+                    style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: '50%',
+                      background: 'radial-gradient(circle, #c8f5ff 0%, #3a8fd6 100%)',
+                      border: '1px solid #e0f7ff',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Gem size={11} color="#0c2d54" />
+                  </span>
+                }
                 value={formatNumber(save.resources.astralCrystals)}
               />
+
               <button
                 type="button"
                 aria-label="Configurações"
@@ -124,13 +178,13 @@ export function MobileShell({
                 style={{
                   width: 30,
                   height: 30,
-                  borderRadius: 9,
-                  border: '1px solid rgba(216,178,102,0.38)',
+                  borderRadius: 8,
+                  border: '1.5px solid #b58749',
                   background:
                     screen === 'settings'
-                      ? 'rgba(216,178,102,0.25)'
-                      : 'rgba(18, 27, 48, 0.85)',
-                  color: '#f5d88e',
+                      ? 'linear-gradient(180deg, #a87638 0%, #6f481c 100%)'
+                      : 'linear-gradient(180deg, #5e3e27 0%, #332014 100%)',
+                  color: '#ffe299',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -157,64 +211,70 @@ export function MobileShell({
           {children}
         </main>
 
-        {/* Bottom Navigation Bar */}
+        {/* Warm Wood & Gold 5-Tab Bottom Navigation Bar */}
         {!hideChrome && (
           <nav
             style={{
               position: 'relative',
-              zIndex: 30,
+              zIndex: 35,
               display: 'grid',
               gridTemplateColumns: 'repeat(5, 1fr)',
               background:
-                'linear-gradient(180deg, rgba(14, 22, 40, 0.96) 0%, rgba(7, 11, 20, 0.99) 100%)',
-              borderTop: '1px solid rgba(216, 178, 102, 0.36)',
-              padding: '6px 4px 8px',
+                'linear-gradient(180deg, #432b1b 0%, #291a10 55%, #1c110a 100%)',
+              borderTop: '2px solid #b08245',
+              padding: '3px 4px 6px',
+              boxShadow: '0 -4px 16px rgba(0,0,0,0.65)',
             }}
           >
             {NAV_ITEMS.map((item) => {
               const active =
                 screen === item.id ||
-                (item.id === 'heroes' && (screen === 'hero_detail' || screen === 'formation'));
+                (item.id === 'heroes' &&
+                  (screen === 'hero_detail' || screen === 'inventory')) ||
+                (item.id === 'campaign' && screen === 'formation');
+
+              const showBadge =
+                (item.id === 'campaign' && claimableQuests > 0) ||
+                (item.id === 'summon' && canSummon) ||
+                (item.id === 'wilds' && hasBounty);
+
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => navigate(item.id)}
                   style={{
+                    position: 'relative',
                     background: active
-                      ? 'radial-gradient(circle at 50% 25%, rgba(216,178,102,0.22) 0%, transparent 72%)'
+                      ? 'linear-gradient(180deg, #915f31 0%, #5e3b1d 70%, #3f2612 100%)'
                       : 'transparent',
-                    border: 'none',
-                    color: active ? '#f5d88e' : '#8da0be',
+                    border: active
+                      ? '1.5px solid #e6be6c'
+                      : '1px solid transparent',
+                    borderRadius: 10,
+                    color: active ? '#fff4d4' : '#cbb28c',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
-                    gap: 3,
-                    padding: '5px 2px',
+                    justifyContent: 'center',
+                    gap: 2,
+                    padding: '6px 2px 5px',
                     cursor: 'pointer',
-                    position: 'relative',
+                    marginTop: active ? -6 : 0,
+                    boxShadow: active
+                      ? '0 -2px 12px rgba(224,182,92,0.38), inset 0 1px 0 rgba(255,240,196,0.5)'
+                      : 'none',
+                    transition: 'all 0.16s ease',
                   }}
                 >
-                  {active && (
-                    <span
-                      style={{
-                        position: 'absolute',
-                        top: -6,
-                        width: 28,
-                        height: 2.5,
-                        borderRadius: 99,
-                        background: '#f5d88e',
-                        boxShadow: '0 0 10px #f5d88e',
-                      }}
-                    />
-                  )}
+                  {showBadge && <span className="notif-dot">!</span>}
                   {item.icon}
                   <span
                     className="font-display"
                     style={{
                       fontSize: 9.5,
-                      fontWeight: active ? 700 : 500,
-                      letterSpacing: '0.03em',
+                      fontWeight: active ? 800 : 600,
+                      textShadow: '0 1px 3px #000',
                     }}
                   >
                     {item.label}
@@ -229,20 +289,27 @@ export function MobileShell({
   );
 }
 
-function ResourcePill({ icon, value }: { icon: React.ReactNode; value: string }) {
+function BronzeResourcePill({
+  icon,
+  value,
+}: {
+  icon: React.ReactNode;
+  value: string;
+}) {
   return (
     <div
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 4,
-        padding: '4px 7px',
-        borderRadius: 8,
-        background: 'rgba(17, 25, 44, 0.88)',
-        border: '1px solid rgba(216, 178, 102, 0.28)',
-        fontSize: 11,
-        fontWeight: 700,
-        color: '#f4ecdc',
+        gap: 5,
+        padding: '3px 8px 3px 3px',
+        borderRadius: 999,
+        background: 'rgba(20, 12, 7, 0.78)',
+        border: '1px solid rgba(196, 152, 86, 0.45)',
+        fontSize: 11.5,
+        fontWeight: 800,
+        color: '#fff6e5',
+        boxShadow: 'inset 0 2px 5px rgba(0,0,0,0.55)',
       }}
     >
       {icon}

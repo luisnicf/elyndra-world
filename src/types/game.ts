@@ -18,7 +18,8 @@ export type EquipmentSlot = 'weapon' | 'armor' | 'accessory';
 
 export type ScreenId =
   | 'title'
-  | 'hub'
+  | 'citadel'
+  | 'wilds'
   | 'campaign'
   | 'battle'
   | 'heroes'
@@ -223,7 +224,7 @@ export interface SummonState {
 export interface GameSettings {
   sfxEnabled: boolean;
   ambientEnabled: boolean;
-  battleSpeed: 1 | 2;
+  battleSpeed: 1 | 2 | 4;
   autoUltimate: boolean;
   language: 'pt-BR';
   highQualityParticles: boolean;
@@ -249,6 +250,11 @@ export interface SaveDataV1 {
     completedStages: string[];
     highestStageId: string;
   };
+  towerFloor: number;
+  claimedQuests: string[];
+  claimedBountiesDate: string;
+  afkClaimsCount: number;
+  levelUpsCount: number;
   afk: AfkState;
   summon: SummonState;
   settings: GameSettings;

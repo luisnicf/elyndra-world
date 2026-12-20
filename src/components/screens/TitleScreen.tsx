@@ -137,15 +137,14 @@ export function TitleScreen() {
         }}
       >
         <FantasyButton
+          variant="crystal"
           size="lg"
-          onClick={() => navigate('hub')}
+          onClick={() => navigate('campaign')}
           style={{
             width: '100%',
             maxWidth: 310,
             padding: '15px 24px',
             fontSize: 15,
-            boxShadow:
-              '0 10px 34px rgba(0,0,0,0.72), 0 0 28px rgba(245, 216, 142, 0.42)',
           }}
         >
           <Sparkles size={17} />

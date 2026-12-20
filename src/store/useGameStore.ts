@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { ALL_STAGES, STAGE_MAP } from '@/data/stages/campaign';
 import { EQUIPMENT_MAP } from '@/data/equipment/equipment';
+import { QUESTS, SHOP_OFFERS } from '@/data/quests/quests';
 import {
   calculateAfkRewards,
   calculateQuickClaimReward,
@@ -46,6 +47,8 @@ interface GameStoreState {
   selectedStageId: string;
   activeBattleStageId: string;
   afkModalOpen: boolean;
+  questsModalOpen: boolean;
+  shopModalOpen: boolean;
   lastBattleSummary: BattleSummary | null;
   toast: ToastMessage | null;
 
@@ -53,8 +56,11 @@ interface GameStoreState {
   navigate: (screen: ScreenId) => void;
   openHeroDetail: (heroId: string) => void;
   selectStage: (stageId: string) => void;
+  openPreBattle: (stageId?: string) => void;
   startBattle: (stageId: string) => void;
   setAfkModalOpen: (open: boolean) => void;
+  setQuestsModalOpen: (open: boolean) => void;
+  setShopModalOpen: (open: boolean) => void;
   showToast: (text: string, tone?: ToastMessage['tone']) => void;
 
   // Hero progression
@@ -75,6 +81,11 @@ interface GameStoreState {
   getPendingAfk: () => AfkPendingReward;
   claimAfkRewards: () => AfkPendingReward | null;
   quickClaimAfk: () => boolean;
+
+  // Quests, Shop & Wilds Bounties
+  claimQuest: (questId: string) => boolean;
+  buyShopOffer: (offerId: string) => boolean;
+  claimDailyBounty: () => boolean;
 
   // Campaign & Battle completion
   completeBattle: (summary: BattleSummary) => StageReward | null;
@@ -107,11 +118,13 @@ function getNextStageId(completedId: string): string {
 export const useGameStore = create<GameStoreState>((set, get) => ({
   save: initialSave,
   screen: 'title',
-  previousScreen: 'hub',
+  previousScreen: 'campaign',
   selectedHeroId: 'auren',
   selectedStageId: initialSave.campaign.highestStageId || '1-1',
   activeBattleStageId: initialSave.campaign.highestStageId || '1-1',
   afkModalOpen: false,
+  questsModalOpen: false,
+  shopModalOpen: false,
   lastBattleSummary: null,
   toast: null,
 
@@ -137,6 +150,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     set({ selectedStageId: stageId });
   },
 
+  openPreBattle: (stageId) => {
+    AudioService.playClick();
+    const targetStage = stageId ?? get().save.campaign.highestStageId ?? '1-1';
+    set((state) => ({
+      previousScreen: state.screen,
+      selectedStageId: targetStage,
+      screen: 'formation',
+    }));
+  },
+
   startBattle: (stageId) => {
     const activeTeam = get().save.formation.filter(Boolean);
     if (activeTeam.length === 0) {
@@ -155,6 +178,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   setAfkModalOpen: (open) => {
     if (open) AudioService.playClick();
     set({ afkModalOpen: open });
+  },
+
+  setQuestsModalOpen: (open) => {
+    if (open) AudioService.playClick();
+    set({ questsModalOpen: open });
+  },
+
+  setShopModalOpen: (open) => {
+    if (open) AudioService.playClick();
+    set({ shopModalOpen: open });
   },
 
   showToast: (text, tone = 'gold') => {
@@ -188,6 +221,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
     const nextSave = persist({
       ...save,
+      levelUpsCount: save.levelUpsCount + 1,
       resources: {
         ...save.resources,
         gold: save.resources.gold - cost.gold,
@@ -286,7 +320,6 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const nextFormation = [...save.formation];
 
     if (heroId) {
-      // If hero already in another slot, swap them
       const existingIdx = nextFormation.indexOf(heroId);
       if (existingIdx !== -1 && existingIdx !== slotIndex) {
         nextFormation[existingIdx] = nextFormation[slotIndex];
@@ -339,7 +372,6 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const nextHeroes = { ...save.heroes };
     const nextInventory = save.equipmentInventory.map((eq) => ({ ...eq }));
 
-    // Unequip from previous owner if any
     if (item.equippedByHeroId && nextHeroes[item.equippedByHeroId]) {
       const prevOwner = nextHeroes[item.equippedByHeroId];
       nextHeroes[item.equippedByHeroId] = {
@@ -351,7 +383,6 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       };
     }
 
-    // Unequip whatever target hero currently wears in that slot
     const prevSlotItemId = hero.equipment[tpl.slot];
     if (prevSlotItemId) {
       const prevItem = nextInventory.find((i) => i.instanceId === prevSlotItemId);
@@ -464,6 +495,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
     const nextSave = persist({
       ...save,
+      afkClaimsCount: save.afkClaimsCount + 1,
       resources: {
         ...save.resources,
         gold: save.resources.gold + pending.gold,
@@ -502,6 +534,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const reward = calculateQuickClaimReward(save.campaign.completedStages.length);
     const nextSave = persist({
       ...save,
+      afkClaimsCount: save.afkClaimsCount + 1,
       resources: {
         ...save.resources,
         astralCrystals: save.resources.astralCrystals - costCrystals,
@@ -517,7 +550,94 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     });
 
     AudioService.playReward();
-    showToast('Coleta Rápida (2h) recebida!', 'emerald');
+    showToast('Recompensas Rápidas (2h) recebidas!', 'emerald');
+    set({ save: nextSave });
+    return true;
+  },
+
+  claimQuest: (questId) => {
+    const { save, showToast } = get();
+    const q = QUESTS.find((x) => x.id === questId);
+    if (!q || save.claimedQuests.includes(questId)) return false;
+    if (q.getProgress(save) < q.target) return false;
+
+    const nextSave = persist({
+      ...save,
+      claimedQuests: [...save.claimedQuests, questId],
+      resources: {
+        ...save.resources,
+        gold: save.resources.gold + (q.reward.gold ?? 0),
+        heroExp: save.resources.heroExp + (q.reward.heroExp ?? 0),
+        soulEssence: save.resources.soulEssence + (q.reward.soulEssence ?? 0),
+        astralCrystals: save.resources.astralCrystals + (q.reward.astralCrystals ?? 0),
+      },
+    });
+
+    AudioService.playVictory();
+    showToast(`Missão "${q.title}" resgatada!`, 'gold');
+    set({ save: nextSave });
+    return true;
+  },
+
+  buyShopOffer: (offerId) => {
+    const { save, showToast } = get();
+    const offer = SHOP_OFFERS.find((o) => o.id === offerId);
+    if (!offer) return false;
+    if (save.resources.gold < offer.costGold) {
+      showToast('Ouro insuficiente no Mercado Solar.', 'crimson');
+      return false;
+    }
+
+    const nextInventory = [...save.equipmentInventory];
+    if (offer.grant.equipmentTemplateId && EQUIPMENT_MAP[offer.grant.equipmentTemplateId]) {
+      nextInventory.push({
+        instanceId: `eq_shop_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+        templateId: offer.grant.equipmentTemplateId,
+        enhanceLevel: 0,
+        equippedByHeroId: null,
+      });
+    }
+
+    const nextSave = persist({
+      ...save,
+      resources: {
+        ...save.resources,
+        gold: save.resources.gold - offer.costGold,
+        heroExp: save.resources.heroExp + (offer.grant.heroExp ?? 0),
+        soulEssence: save.resources.soulEssence + (offer.grant.soulEssence ?? 0),
+        astralCrystals: save.resources.astralCrystals + (offer.grant.astralCrystals ?? 0),
+      },
+      equipmentInventory: nextInventory,
+    });
+
+    AudioService.playReward();
+    showToast(`Adquirido: ${offer.name}!`, 'emerald');
+    set({ save: nextSave });
+    return true;
+  },
+
+  claimDailyBounty: () => {
+    const { save, showToast } = get();
+    const today = new Date().toISOString().slice(0, 10);
+    if (save.claimedBountiesDate === today) {
+      showToast('Contratos de hoje já foram concluídos!', 'astral');
+      return false;
+    }
+
+    const nextSave = persist({
+      ...save,
+      claimedBountiesDate: today,
+      resources: {
+        ...save.resources,
+        gold: save.resources.gold + 2800,
+        heroExp: save.resources.heroExp + 1600,
+        soulEssence: save.resources.soulEssence + 180,
+        astralCrystals: save.resources.astralCrystals + 250,
+      },
+    });
+
+    AudioService.playVictory();
+    showToast('Contratos do Quadro de Recompensas resgatados!', 'gold');
     set({ save: nextSave });
     return true;
   },
@@ -656,6 +776,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       activeBattleStageId: '1-1',
       lastBattleSummary: null,
       afkModalOpen: false,
+      questsModalOpen: false,
+      shopModalOpen: false,
     });
   },
 }));

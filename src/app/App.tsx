@@ -3,26 +3,31 @@ import { MobileShell } from '@/components/layout/MobileShell';
 import { BattleScreen } from '@/components/combat/BattleScreen';
 import { AfkModal } from '@/components/screens/AfkModal';
 import { CampaignScreen } from '@/components/screens/CampaignScreen';
+import { CitadelScreen } from '@/components/screens/CitadelScreen';
 import { FormationScreen } from '@/components/screens/FormationScreen';
 import { HeroDetailScreen } from '@/components/screens/HeroDetailScreen';
 import { HeroesScreen } from '@/components/screens/HeroesScreen';
-import { HubScreen } from '@/components/screens/HubScreen';
 import { InventoryScreen } from '@/components/screens/InventoryScreen';
+import { QuestsModal, ShopModal } from '@/components/screens/QuestsShopModals';
 import { SettingsScreen } from '@/components/screens/SettingsScreen';
 import { SummonScreen } from '@/components/screens/SummonScreen';
 import { TitleScreen } from '@/components/screens/TitleScreen';
+import { WildsScreen } from '@/components/screens/WildsScreen';
 import { useGameStore } from '@/store/useGameStore';
 
 export function App() {
   const screen = useGameStore((s) => s.screen);
-  const hideChrome = screen === 'title' || screen === 'battle';
+  const hideChrome =
+    screen === 'title' || screen === 'battle' || screen === 'formation';
 
   const renderScreen = () => {
     switch (screen) {
       case 'title':
         return <TitleScreen />;
-      case 'hub':
-        return <HubScreen />;
+      case 'citadel':
+        return <CitadelScreen />;
+      case 'wilds':
+        return <WildsScreen />;
       case 'campaign':
         return <CampaignScreen />;
       case 'battle':
@@ -40,7 +45,7 @@ export function App() {
       case 'settings':
         return <SettingsScreen />;
       default:
-        return <HubScreen />;
+        return <CampaignScreen />;
     }
   };
 
@@ -52,13 +57,15 @@ export function App() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
+          transition={{ duration: 0.16 }}
           style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
         >
           {renderScreen()}
         </motion.div>
       </AnimatePresence>
       <AfkModal />
+      <QuestsModal />
+      <ShopModal />
     </MobileShell>
   );
 }

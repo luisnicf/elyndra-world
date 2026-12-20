@@ -27,7 +27,7 @@ export function SettingsScreen() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <button
           type="button"
-          onClick={() => navigate('hub')}
+          onClick={() => navigate('campaign')}
           style={{
             width: 32,
             height: 32,
@@ -61,7 +61,7 @@ export function SettingsScreen() {
           icon={<FastForward size={17} />}
           title="Velocidade de Combate 2x"
           desc="Acelera batalhas automáticas por padrão."
-          value={save.settings.battleSpeed === 2}
+          value={save.settings.battleSpeed >= 2}
           onChange={(v) => updateSettings({ battleSpeed: v ? 2 : 1 })}
         />
 
