@@ -6,6 +6,7 @@ import {
   IconMagic,
   IconTrash,
   IconBack,
+  IconSwords,
 } from '@/components/ui/ElyndraIcons';
 import { useGameStore } from '@/store/useGameStore';
 import { FantasyButton, OrnatePanel } from '@/components/ui/FantasyPrimitives';
@@ -77,6 +78,23 @@ export function SettingsScreen() {
           value={save.settings.autoUltimate}
           onChange={(v) => updateSettings({ autoUltimate: v })}
         />
+      </OrnatePanel>
+
+      <OrnatePanel style={{ padding: 14 }}>
+        <div className="font-display" style={{ fontSize: 13.5, color: '#f5d88e', marginBottom: 6 }}>
+          Animation Showcase (Piloto 2D Skeletal)
+        </div>
+        <p style={{ margin: '0 0 10px', fontSize: 11.5, color: '#9eb0cb' }}>
+          Teste o personagem-piloto Auren em tamanho ampliado com 18 animações esqueléticas, efeitos de combate e controle interativo.
+        </p>
+        <FantasyButton
+          variant="astral"
+          onClick={() => navigate('showcase')}
+          style={{ width: '100%' }}
+        >
+          <IconSwords size={15} />
+          Abrir Animation Showcase
+        </FantasyButton>
       </OrnatePanel>
 
       <OrnatePanel style={{ padding: 14 }}>

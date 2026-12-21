@@ -4,6 +4,7 @@ import {
   IconUserCrest,
   IconLock,
   IconCheck,
+  IconSwords,
 } from '@/components/ui/ElyndraIcons';
 import { AudioService } from '@/services/AudioService';
 import { useGameStore } from '@/store/useGameStore';
@@ -282,6 +283,31 @@ export function TitleScreen() {
             Sair do Jogo
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => navigate('showcase')}
+          className="font-display"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '6px 14px',
+            borderRadius: 99,
+            border: '1px solid rgba(78, 168, 255, 0.52)',
+            background:
+              'linear-gradient(180deg, rgba(17, 28, 44, 0.88) 0%, rgba(9, 11, 16, 0.92) 100%)',
+            color: '#93C5FD',
+            fontSize: 11,
+            fontWeight: 700,
+            letterSpacing: '0.05em',
+            cursor: 'pointer',
+            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.55), 0 0 12px rgba(78, 168, 255, 0.2)',
+          }}
+        >
+          <IconSwords size={13} color="#F1D28A" />
+          ANIMATION SHOWCASE · PILOTO AUREN
+        </button>
 
         <div style={{ fontSize: 10.5, color: '#8993A5', letterSpacing: '0.04em' }}>
           v1.0.4 · Servidor: Avalon

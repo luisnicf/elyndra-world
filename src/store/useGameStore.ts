@@ -116,9 +116,20 @@ function getNextStageId(completedId: string): string {
   return completedId;
 }
 
+function resolveInitialScreen(): ScreenId {
+  if (typeof window !== 'undefined') {
+    const hash = window.location.hash.toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    if (hash === '#showcase' || params.get('mode') === 'showcase') {
+      return 'showcase';
+    }
+  }
+  return 'title';
+}
+
 export const useGameStore = create<GameStoreState>((set, get) => ({
   save: initialSave,
-  screen: 'title',
+  screen: resolveInitialScreen(),
   previousScreen: 'campaign',
   selectedHeroId: 'auren',
   selectedStageId: initialSave.campaign.highestStageId || '1-1',

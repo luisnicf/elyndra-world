@@ -10,6 +10,7 @@ import { HeroesScreen } from '@/components/screens/HeroesScreen';
 import { InventoryScreen } from '@/components/screens/InventoryScreen';
 import { QuestsModal, ShopModal } from '@/components/screens/QuestsShopModals';
 import { SettingsScreen } from '@/components/screens/SettingsScreen';
+import { AnimationShowcaseScreen } from '@/components/screens/AnimationShowcaseScreen';
 import { SummonScreen } from '@/components/screens/SummonScreen';
 import { TitleScreen } from '@/components/screens/TitleScreen';
 import { WildsScreen } from '@/components/screens/WildsScreen';
@@ -18,7 +19,10 @@ import { useGameStore } from '@/store/useGameStore';
 export function App() {
   const screen = useGameStore((s) => s.screen);
   const hideChrome =
-    screen === 'title' || screen === 'battle' || screen === 'formation';
+    screen === 'title' ||
+    screen === 'battle' ||
+    screen === 'formation' ||
+    screen === 'showcase';
 
   const renderScreen = () => {
     switch (screen) {
@@ -44,6 +48,8 @@ export function App() {
         return <SummonScreen />;
       case 'settings':
         return <SettingsScreen />;
+      case 'showcase':
+        return <AnimationShowcaseScreen />;
       default:
         return <CampaignScreen />;
     }

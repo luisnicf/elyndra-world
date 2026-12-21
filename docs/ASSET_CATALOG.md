@@ -71,6 +71,21 @@ Para substituir pelos originais assim que a quota reiniciar (ou em gerador exter
 ### Prompt — ECLIPSE KNIGHT (Cavaleiro do Eclipse — Chefe)
 > Vertical 3:4 full-body 2.5D HD painterly anime-fantasy RPG boss illustration of a towering fallen dark paladin in horned obsidian Gothic fantasy plate armor etched with glowing crimson-violet eclipse sigils, tattered royal plum cloak, visor with blazing magenta-gold eyes, wielding an enormous serrated obsidian greatsword crackling with violet-crimson energy, commanding stance facing LEFT, isolated cleanly on flat solid chroma-key bright green background (#00D146), no floor shadow, no text.
 
-### Assets Planejados para Fase 2 (Áudio e Animação Quadro-a-Quadro)
+### Assets Planejados para Fase 2 (Áudio e Animação)
 - **Trilha Sonora Orquestral** (`public/assets/audio/music/`): `title_theme.ogg`, `sanctuary_hub.ogg`, `battle_forest.ogg`, `battle_boss.ogg`. *(Atualmente sintetizado dinamicamente via Web Audio API em `src/services/AudioService.ts` sem dependência de arquivos ausentes.)*
-- **Spritesheets Multi-Frame / Rigging 2D**: Animações de ataque, dano e vitória atualmente são executadas com animação procedural 2.5D (respiração senoidal, inclinação dinâmica, investida com afterimages, recuo elástico, partículas e câmera dramática em Phaser 3).
+
+## 4. Rig Esquelético 2D — Personagem-Piloto: AUREN (Bastilha do Sol)
+
+Peças modulares recortadas em PNG transparente (RGBA) preservando integralmente o design oficial de Auren (`full_body.png`), prontas para animação hierárquica em Phaser 3 (`src/game/animation/SkeletalRig.ts` + `src/game/animation/rigs/aurenRig.ts`, 18 estados):
+
+| Peça (Bone) | Caminho | Resolução | Finalidade | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| Cabeça + Gola | `public/assets/characters/auren/rig/head.png` | 121×171 PNG RGBA | Articulação facial/cabeça | Produzido |
+| Torso + Couraça | `public/assets/characters/auren/rig/torso.png` | 186×305 PNG RGBA | Tronco central e tabardo | Produzido |
+| Manto Noturno | `public/assets/characters/auren/rig/cape.png` | 285×321 PNG RGBA | Manto com física secundária (mola) | Produzido |
+| Braço Frontal (Espada) | `public/assets/characters/auren/rig/arm_front.png` | 128×310 PNG RGBA | Braço direito com ombreira solar | Produzido |
+| Braço Traseiro (Escudo) | `public/assets/characters/auren/rig/arm_back.png` | 135×306 PNG RGBA | Braço esquerdo de guarda | Produzido |
+| Espada Solar | `public/assets/characters/auren/rig/sword.png` | 87×331 PNG RGBA | Arma com trilha luminosa dinâmica | Produzido |
+| Perna Frontal | `public/assets/characters/auren/rig/leg_front.png` | 115×329 PNG RGBA | Articulação de passo/salto | Produzido |
+| Perna Traseira | `public/assets/characters/auren/rig/leg_back.png` | 116×314 PNG RGBA | Articulação de apoio/corrida | Produzido |
+| Escudo da Pedra Solar | `public/assets/characters/auren/rig/shield.png` | 177×322 PNG RGBA | Defesa, bloqueio e investida solar | Produzido |

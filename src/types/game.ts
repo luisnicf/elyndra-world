@@ -27,7 +27,8 @@ export type ScreenId =
   | 'formation'
   | 'inventory'
   | 'summon'
-  | 'settings';
+  | 'settings'
+  | 'showcase';
 
 export type SkillType = 'ultimate' | 'active' | 'passive';
 
