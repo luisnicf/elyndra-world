@@ -1,0 +1,79 @@
+======================================================================
+ELYNDRA WORLD — RELATÓRIO DE REFINAMENTO VISUAL, LOGO, ÍCONE ANDROID E TELA INICIAL
+======================================================================
+Data: 21/12/2026
+Repositório: https://github.com/luisnicf/elyndra-world
+Branch: main
+Commit publicado: 7ef6816
+Pacote Android (preservado): com.elyndraworld.rpg
+Nome oficial (Android / Web / UI): Elyndra World
+Frase oficial: Toda alma tem uma história.
+
+----------------------------------------------------------------------
+1. LOGO OFICIAL COM TRANSPARÊNCIA REAL (CANAL ALPHA)
+----------------------------------------------------------------------
+- Fonte original utilizada: imagem oficial recortada da logo Elyndra World (1010x740), sem redesenho nem substituição de tipografia.
+- Extração limpa via modelagem 2D do céu, fechamento morfológico de microfuros, filtro de componentes conectados e descontaminação de halo de borda (`scripts/extract-official-brand.mjs`).
+- Validada visualmente sobre fundo escuro (#090B10) e fundo claro (#F3EFE6): letras douradas, anel rúnico, ornamentos e brilhos azuis mágicos preservados com canal alpha limpo.
+- Arquivos gerados/atualizados:
+  * public/assets/ui/brand/elyndra_logo.png (999x726 PNG RGBA)
+  * public/assets/ui/brand/elyndra_logo_transparent.png (999x726 PNG RGBA)
+  * public/assets/ui/brand/elyndra_emblem_transparent.png (emblema central limpo sem molduras de canto)
+
+----------------------------------------------------------------------
+2. ÍCONES ANDROID (CONVENCIONAIS + ADAPTATIVOS) E PWA
+----------------------------------------------------------------------
+- Gerados a partir do emblema oficial central de Elyndra (sem texto minúsculo e sem molduras de canto), sobre fundo azul-noturno / preto profundo (#090B10) com profundidade radial sutil.
+- Margens de segurança do Android Adaptive Icon respeitadas (`ic_launcher_foreground.png` com fundo 100% transparente e emblema centralizado na zona segura de 66dp).
+- Densidades atualizadas em `android/app/src/main/res/`:
+  * mipmap-mdpi/ (ic_launcher.png, ic_launcher_round.png, ic_launcher_foreground.png)
+  * mipmap-hdpi/ (ic_launcher.png, ic_launcher_round.png, ic_launcher_foreground.png)
+  * mipmap-xhdpi/ (ic_launcher.png, ic_launcher_round.png, ic_launcher_foreground.png)
+  * mipmap-xxhdpi/ (ic_launcher.png, ic_launcher_round.png, ic_launcher_foreground.png)
+  * mipmap-xxxhdpi/ (ic_launcher.png, ic_launcher_round.png, ic_launcher_foreground.png)
+- Ícones Web / PWA atualizados:
+  * public/assets/ui/brand/elyndra_icon.png
+  * public/icons/icon-192.png e public/icons/icon-512.png
+  * public/apple-touch-icon.png, public/favicon.png e public/favicon-32x32.png
+- Configuração preservada: `applicationId = com.elyndraworld.rpg`, `app_name = Elyndra World`, `ic_launcher_background = #090B10`.
+
+----------------------------------------------------------------------
+3. REFINAMENTO DA TELA INICIAL / LOGIN (Minimal Fantasy Cinematic)
+----------------------------------------------------------------------
+- Arquivo atualizado: `src/components/screens/TitleScreen.tsx`
+- Removidas completamente as 4 molduras decorativas dos cantos (`OrnamentalCorners`), deixando o cenário artístico de fantasia respirar livremente.
+- Removido o botão/seção `ANIMATION SHOWCASE` da tela inicial (sistema de animações, rigs, spritesheets e rota `#showcase` integralmente preservados).
+- Removida a mensagem `"Bem-vindo de volta, aventureiro."`.
+- Formulário redesenhado em vidro obsidiano translúcido minimalista com borda dourada fina e `ENTRAR NO MUNDO` como foco principal.
+- Ações secundárias discretas:
+  * "Criar Conta": link secundário leve e elegante (alterna para modo registro e volta para login).
+  * "Sair do Jogo": ação terciária discreta, preservando o feedback/toast existente.
+- Funcionalidades preservadas: usuário, senha, validação de campos vazios, "Lembrar de mim", "Esqueceu a senha?", transição de carregamento real (`preloadRealmAssets`) e entrada na Campanha.
+
+----------------------------------------------------------------------
+4. TESTES, BUILD E VALIDAÇÃO VISUAL
+----------------------------------------------------------------------
+- Testes automatizados (`npm test`): 15/15 PASSARAM
+  * tests/core-systems.test.ts: 8/8
+  * tests/animation-system.test.ts: 7/7 (inclui validações de regressão da nova TitleScreen, logo transparente e mipmaps Android)
+- Build de produção (`npm run build` / `tsc -b && vite build`): SUCESSO (0 erros, 442 módulos)
+- Sincronização Android (`npx cap sync android`): SUCESSO (1.296s)
+- Validação visual em navegador real (412x915, 360x740 e 1280x800):
+  * 0 erros de console/página e 0 falhas de rede (0/50)
+  * Confirmada ausência de molduras nos cantos, mensagem de boas-vindas e Animation Showcase na tela inicial
+  * Confirmado funcionamento de Criar Conta, Já tenho conta, Esqueceu a senha?, Sair do Jogo e Entrar no Mundo -> LoadingTransition -> Campanha (patrulha Phaser ativa)
+
+----------------------------------------------------------------------
+5. PUBLICAÇÃO GITHUB PAGES E APK ANDROID (GITHUB ACTIONS)
+----------------------------------------------------------------------
+- GitHub Pages (Deploy to GitHub Pages):
+  * Workflow run: https://github.com/luisnicf/elyndra-world/actions/runs/50841182024
+  * Status: completed / success
+  * URL pública: https://luisnicf.github.io/elyndra-world/ (HTTP 200 verificado)
+
+- APK Android de Debug (Build Android APK):
+  * Workflow run: https://github.com/luisnicf/elyndra-world/actions/runs/50841182020
+  * Status: completed / success
+  * Artifact: elyndra-world-debug-apk (57.009.908 bytes / ~54,37 MB, expired: false)
+  * Caminho Gradle no build: android/app/build/outputs/apk/debug/app-debug.apk
+======================================================================

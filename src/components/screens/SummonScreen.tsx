@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   IconMagic,
@@ -9,15 +9,11 @@ import {
 } from '@/components/ui/ElyndraIcons';
 import { HERO_MAP } from '@/data/heroes/heroes';
 import { SUMMON_RATES, type SummonPullResult } from '@/services/SummonService';
+import { AudioService } from '@/services/AudioService';
 import { useGameStore } from '@/store/useGameStore';
 import { assetUrl } from '@/utils/assets';
 import { formatNumber } from '@/utils/stats';
-import {
-  AmbientParticlesOverlay,
-  FantasyButton,
-  OrnatePanel,
-  RarityBadge,
-} from '@/components/ui/FantasyPrimitives';
+import { RarityBadge } from '@/components/ui/FantasyPrimitives';
 
 export function SummonScreen() {
   const save = useGameStore((s) => s.save);
@@ -29,6 +25,7 @@ export function SummonScreen() {
   const [showRates, setShowRates] = useState(false);
 
   const triggerPull = (count: 1 | 10) => {
+    AudioService.playClick();
     const cost = count === 10 ? SUMMON_RATES.costTen : SUMMON_RATES.costSingle;
     if (save.resources.astralCrystals < cost || isAnimating) {
       performSummon(count);
@@ -50,195 +47,238 @@ export function SummonScreen() {
       style={{
         position: 'relative',
         flex: 1,
+        width: '100%',
+        height: '100%',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
         overflow: 'hidden',
+        background: '#181D19',
       }}
     >
-      {/* Painted Astral Altar Backdrop */}
-      <img
-        src={assetUrl('assets/ui/backgrounds/summon_altar.png')}
-        alt="Altar das Almas"
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          zIndex: 0,
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background:
-            'linear-gradient(180deg, rgba(8,10,24,0.72) 0%, rgba(16,12,38,0.45) 45%, rgba(7,11,20,0.95) 100%)',
-          zIndex: 1,
-        }}
-      />
-      <AmbientParticlesOverlay count={22} color="#c084fc" />
-
-      {/* Top Header */}
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 5,
-          padding: '12px 14px 0',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        <div>
-          <h2 className="font-brand" style={{ margin: 0, fontSize: 18, color: '#f5d88e' }}>
-            Altar das Almas
-          </h2>
-          <div style={{ fontSize: 11, color: '#d8b4fe' }}>
-            Desperte heróis lendários com Cristais Astrais
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <IconBtn onClick={() => setShowRates((v) => !v)} label="Taxas">
-            <IconInfo size={15} />
-          </IconBtn>
-          <IconBtn onClick={() => setShowHistory((v) => !v)} label="Histórico">
-            <IconHistory size={15} />
-          </IconBtn>
-        </div>
+      {/* Stitch Candle-Lit Ancient Sanctuary Background */}
+      <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
+        <img
+          src={assetUrl('assets/ui/redesign/backgrounds/altar_bg.jpg')}
+          alt="Altar Astral das Almas"
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background:
+              'linear-gradient(180deg, rgba(24, 29, 25, 0.82) 0%, rgba(24, 29, 25, 0.18) 36%, rgba(24, 29, 25, 0.34) 68%, rgba(24, 29, 25, 0.96) 100%)',
+          }}
+        />
       </div>
 
-      {/* Central Animated Summon Portal */}
+      {/* Main Ritual View */}
       <div
         style={{
           position: 'relative',
-          zIndex: 4,
+          zIndex: 10,
           flex: 1,
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 16,
+          justifyContent: 'space-between',
+          padding: '14px 16px 14px',
+          minHeight: 0,
         }}
       >
-        <motion.div
-          animate={
-            isAnimating
-              ? { rotate: 360, scale: [1, 1.22, 1] }
-              : { rotate: 360 }
-          }
-          transition={
-            isAnimating
-              ? { duration: 0.65, ease: 'easeInOut' }
-              : { duration: 24, repeat: Infinity, ease: 'linear' }
-          }
+        {/* Header */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+          <div>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                color: '#7AA8BE',
+                marginBottom: 2,
+              }}
+            >
+              Santuário Astral
+            </div>
+            <h1
+              className="font-headline"
+              style={{
+                margin: 0,
+                fontSize: 25,
+                lineHeight: 1.15,
+                fontWeight: 700,
+                color: '#EDE8DC',
+                textShadow: '0 2px 14px rgba(0, 0, 0, 0.65)',
+              }}
+            >
+              Altar das Almas
+            </h1>
+            <div style={{ fontSize: 12, color: '#C9C2B2', marginTop: 2 }}>
+              Desperte heróis lendários com Cristais Astrais
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            <CircleIconBtn label="Probabilidades de invocação" onClick={() => setShowRates((v) => !v)}>
+              <IconInfo size={15} />
+            </CircleIconBtn>
+            <CircleIconBtn label="Histórico de invocações" onClick={() => setShowHistory((v) => !v)}>
+              <IconHistory size={15} />
+            </CircleIconBtn>
+          </div>
+        </div>
+
+        {/* Center Ritual Focus (Subtle Celestial Ring + Pity Pill) */}
+        <div
           style={{
-            width: 196,
-            height: 196,
-            borderRadius: '50%',
-            border: '2px solid rgba(245, 216, 142, 0.72)',
-            boxShadow: isAnimating
-              ? '0 0 70px rgba(245, 216, 142, 0.9), inset 0 0 50px rgba(168, 85, 247, 0.85)'
-              : '0 0 42px rgba(139, 92, 246, 0.52), inset 0 0 34px rgba(94, 168, 230, 0.38)',
+            flex: 1,
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            background:
-              'radial-gradient(circle, rgba(167,139,250,0.34) 0%, rgba(16,24,48,0.65) 68%, transparent 100%)',
+            gap: 14,
+            margin: '12px 0',
           }}
         >
-          <div
+          <motion.div
+            animate={isAnimating ? { rotate: 360, scale: [1, 1.16, 1] } : { rotate: 360 }}
+            transition={
+              isAnimating
+                ? { duration: 0.65, ease: 'easeInOut' }
+                : { duration: 28, repeat: Infinity, ease: 'linear' }
+            }
             style={{
               width: 144,
               height: 144,
               borderRadius: '50%',
-              border: '1.5px dashed rgba(167, 139, 250, 0.75)',
+              border: '1px solid rgba(122, 168, 190, 0.48)',
+              background: 'rgba(32, 37, 33, 0.28)',
+              backdropFilter: 'blur(3px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              boxShadow: isAnimating
+                ? '0 0 46px rgba(216, 188, 130, 0.72), inset 0 0 32px rgba(122, 168, 190, 0.6)'
+                : '0 0 28px rgba(122, 168, 190, 0.24)',
             }}
           >
-            <IconMagic size={42} color="#F1D28A" />
-          </div>
-        </motion.div>
+            <div
+              style={{
+                width: 96,
+                height: 96,
+                borderRadius: '50%',
+                border: '1px solid rgba(216, 188, 130, 0.45)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <IconMagic size={30} color={isAnimating ? '#D8BC82' : '#7AA8BE'} />
+            </div>
+          </motion.div>
 
-        <div
+          <span
+            style={{
+              padding: '6px 14px',
+              borderRadius: 9999,
+              background: 'rgba(32, 37, 33, 0.86)',
+              backdropFilter: 'blur(10px)',
+              border: '1px solid rgba(174, 184, 172, 0.22)',
+              fontSize: 12,
+              color: '#EDE8DC',
+            }}
+          >
+            Lendário garantido em{' '}
+            <strong className="font-mono-num" style={{ color: '#D8BC82' }}>
+              {remainingPity}
+            </strong>{' '}
+            invocações{' '}
+            <span className="font-mono-num" style={{ color: '#C9C2B2' }}>
+              ({save.summon.pityCounter}/{SUMMON_RATES.pityThreshold})
+            </span>
+          </span>
+        </div>
+
+        {/* Frosted Stone Ritual Invocation Panel */}
+        <section
+          className="stitch-sheet"
           style={{
-            marginTop: 14,
-            padding: '5px 14px',
-            borderRadius: 999,
-            background: 'rgba(10, 15, 30, 0.84)',
-            border: '1px solid rgba(245,216,142,0.4)',
-            fontSize: 11.5,
-            color: '#fae2a3',
+            padding: '14px 16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
           }}
         >
-          Lendário Garantido em <strong>{remainingPity}</strong> invocações ({save.summon.pityCounter}/30)
-        </div>
-      </div>
-
-      {/* Bottom Pull Controls */}
-      <div style={{ position: 'relative', zIndex: 5, padding: '8px 14px 16px' }}>
-        <OrnatePanel style={{ padding: 14 }}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              fontSize: 11.5,
-              color: '#cbd5e1',
-              marginBottom: 10,
-            }}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <IconCrystal size={14} color="#4EA8FF" />
-              Seus Cristais: <strong style={{ color: '#EDE8DC' }}>{formatNumber(save.resources.astralCrystals)}</strong>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#EDE8DC' }}>
+              <IconCrystal size={15} color="#7AA8BE" />
+              <span>
+                Seus Cristais:{' '}
+                <strong className="font-mono-num" style={{ fontSize: 13 }}>
+                  {formatNumber(save.resources.astralCrystals)}
+                </strong>
+              </span>
             </span>
-            <span>Total de giros: {save.summon.totalPulls}</span>
+            <span className="font-mono-num" style={{ color: '#C9C2B2' }}>
+              Total de giros: {save.summon.totalPulls}
+            </span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.25fr', gap: 8 }}>
-            <FantasyButton
-              variant="astral"
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <button
+              type="button"
               disabled={isAnimating}
               onClick={() => triggerPull(1)}
+              className="stitch-btn-secondary"
+              style={{
+                flexDirection: 'column',
+                minHeight: 54,
+                gap: 2,
+                borderColor: 'rgba(122, 168, 190, 0.38)',
+              }}
             >
-              <div>
-                <div>Invocar x1</div>
-                <div style={{ fontSize: 10, fontFamily: 'var(--font-body)' }}>
-                  {SUMMON_RATES.costSingle} Cristais
-                </div>
-              </div>
-            </FantasyButton>
+              <span style={{ fontSize: 13.5, fontWeight: 700 }}>Invocar ×1</span>
+              <span className="font-mono-num" style={{ fontSize: 11.5, color: '#C9C2B2', fontWeight: 500 }}>
+                {SUMMON_RATES.costSingle} Cristais
+              </span>
+            </button>
 
-            <FantasyButton disabled={isAnimating} onClick={() => triggerPull(10)}>
-              <IconMagic size={16} />
-              <div>
-                <div>Invocar x10</div>
-                <div style={{ fontSize: 10, fontFamily: 'var(--font-body)' }}>
-                  {SUMMON_RATES.costTen} Cristais (10% off)
-                </div>
-              </div>
-            </FantasyButton>
+            <button
+              type="button"
+              disabled={isAnimating}
+              onClick={() => triggerPull(10)}
+              className="stitch-btn-primary"
+              style={{
+                flexDirection: 'column',
+                minHeight: 54,
+                gap: 2,
+              }}
+            >
+              <span style={{ fontSize: 13.5, fontWeight: 700 }}>Invocar ×10</span>
+              <span className="font-mono-num" style={{ fontSize: 11.5, opacity: 0.88, fontWeight: 500 }}>
+                {formatNumber(SUMMON_RATES.costTen)} · 10% off
+              </span>
+            </button>
           </div>
-        </OrnatePanel>
+        </section>
       </div>
 
-      {/* Rates Info Overlay */}
+      {/* Rates Overlay */}
       <AnimatePresence>
         {showRates && (
           <OverlayModal title="Probabilidades do Altar" onClose={() => setShowRates(false)}>
-            <div style={{ fontSize: 12, lineHeight: 1.6, color: '#d7e3f4' }}>
+            <div style={{ fontSize: 12.5, lineHeight: 1.6, color: '#C9C2B2' }}>
               <p style={{ marginTop: 0 }}>
-                Todas as invocações utilizam apenas <strong>Cristais Astrais</strong> obtidos jogando — sem compras reais.
+                Todas as invocações utilizam apenas <strong style={{ color: '#EDE8DC' }}>Cristais Astrais</strong> obtidos jogando — sem compras reais.
               </p>
               <ul style={{ paddingLeft: 18, margin: '8px 0' }}>
-                <li><strong style={{ color: '#fae2a3' }}>Lendário: 6%</strong> (Auren, Vaelor, Orlune)</li>
-                <li><strong style={{ color: '#d8b4fe' }}>Épico: 29%</strong> (Maelis, Sylvara, Nyxen, Theryn, Eirwen)</li>
-                <li><strong style={{ color: '#93c5fd' }}>Eco Raro / Fragmentos: 65%</strong></li>
+                <li><strong style={{ color: '#D8BC82' }}>Lendário: 6%</strong> (Auren, Vaelor, Orlune)</li>
+                <li><strong style={{ color: '#A98758' }}>Épico: 29%</strong> (Maelis, Sylvara, Nyxen, Theryn, Eirwen)</li>
+                <li><strong style={{ color: '#7AA8BE' }}>Eco Raro / Fragmentos: 65%</strong></li>
               </ul>
-              <p style={{ marginBottom: 0, color: '#a7f3d0' }}>
-                <strong>Garantia (Pity):</strong> A cada 30 invocações sem um Lendário, o próximo giro garante 100% um herói Lendário. Heróis repetidos convertem-se em Fragmentos de Ascensão.
+              <p style={{ marginBottom: 0, color: '#EDE8DC' }}>
+                <strong>Garantia (Pity):</strong> A cada 30 invocações sem um Lendário, o próximo giro garante 100% um herói Lendário.
               </p>
             </div>
           </OverlayModal>
@@ -250,7 +290,7 @@ export function SummonScreen() {
         {showHistory && (
           <OverlayModal title="Histórico de Invocações" onClose={() => setShowHistory(false)}>
             {save.summon.history.length === 0 ? (
-              <div style={{ fontSize: 12, color: '#9eb0cb' }}>
+              <div style={{ fontSize: 12.5, color: '#C9C2B2' }}>
                 Nenhuma invocação realizada ainda.
               </div>
             ) : (
@@ -264,18 +304,18 @@ export function SummonScreen() {
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
-                        padding: '6px 9px',
-                        borderRadius: 9,
-                        background: 'rgba(7,11,20,0.75)',
-                        fontSize: 11.5,
+                        padding: '7px 10px',
+                        borderRadius: 10,
+                        background: '#2C322E',
+                        fontSize: 12,
                       }}
                     >
-                      <span>
+                      <span style={{ color: '#EDE8DC' }}>
                         <strong>{hero?.name ?? entry.heroId}</strong>{' '}
                         {entry.isNew ? (
-                          <span style={{ color: '#4ade80' }}>(NOVO!)</span>
+                          <span style={{ color: '#D8BC82' }}>(NOVO!)</span>
                         ) : (
-                          <span style={{ color: '#9eb0cb' }}>(+{entry.shardsAwarded} Frag.)</span>
+                          <span style={{ color: '#C9C2B2' }}>(+{entry.shardsAwarded} Frag.)</span>
                         )}
                       </span>
                       <RarityBadge rarity={entry.rarity} />
@@ -292,7 +332,7 @@ export function SummonScreen() {
       <AnimatePresence>
         {results && (
           <OverlayModal
-            title={results.length > 1 ? 'Almas Invocadas (x10)' : 'Alma Despertada!'}
+            title={results.length > 1 ? 'Almas Invocadas (×10)' : 'Alma Despertada!'}
             onClose={() => setResults(null)}
           >
             <div
@@ -311,30 +351,32 @@ export function SummonScreen() {
                 return (
                   <motion.div
                     key={r.entry.id}
-                    initial={{ opacity: 0, scale: 0.85 }}
+                    initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: i * 0.05 }}
-                    className={`rarity-${r.rarity}`}
+                    transition={{ delay: i * 0.04 }}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
                       gap: 8,
-                      padding: 7,
-                      borderRadius: 11,
-                      border: '1.5px solid rgba(216,178,102,0.5)',
-                      background: 'rgba(11,17,32,0.94)',
+                      padding: 8,
+                      borderRadius: 12,
+                      border:
+                        r.rarity === 'legendary'
+                          ? '1px solid #D8BC82'
+                          : '1px solid rgba(174, 184, 172, 0.22)',
+                      background: '#2C322E',
                     }}
                   >
                     <img
                       src={hero.assets.portrait}
                       alt={hero.name}
-                      style={{ width: 44, height: 44, borderRadius: 9, objectFit: 'cover' }}
+                      style={{ width: 42, height: 42, borderRadius: 10, objectFit: 'cover' }}
                     />
                     <div style={{ minWidth: 0 }}>
-                      <div className="font-display" style={{ fontSize: 12, fontWeight: 700 }}>
+                      <div className="font-headline" style={{ fontSize: 13, fontWeight: 600, color: '#EDE8DC' }}>
                         {hero.name}
                       </div>
-                      <div style={{ fontSize: 10, color: r.isNew ? '#4ade80' : '#d8b4fe' }}>
+                      <div style={{ fontSize: 10.5, color: r.isNew ? '#D8BC82' : '#C9C2B2' }}>
                         {r.isNew ? 'NOVO HERÓI!' : `+${r.shardsAwarded} Fragmentos`}
                       </div>
                       <RarityBadge rarity={r.rarity} />
@@ -343,9 +385,14 @@ export function SummonScreen() {
                 );
               })}
             </div>
-            <FantasyButton onClick={() => setResults(null)} style={{ width: '100%' }}>
-              Confirmar
-            </FantasyButton>
+            <button
+              type="button"
+              onClick={() => setResults(null)}
+              className="stitch-btn-primary"
+              style={{ width: '100%' }}
+            >
+              Continuar
+            </button>
           </OverlayModal>
         )}
       </AnimatePresence>
@@ -353,14 +400,14 @@ export function SummonScreen() {
   );
 }
 
-function IconBtn({
+function CircleIconBtn({
   children,
-  onClick,
   label,
+  onClick,
 }: {
   children: React.ReactNode;
-  onClick: () => void;
   label: string;
+  onClick: () => void;
 }) {
   return (
     <button
@@ -370,11 +417,12 @@ function IconBtn({
       style={{
         width: 34,
         height: 34,
-        borderRadius: 10,
-        border: '1px solid rgba(216,178,102,0.42)',
-        background: 'rgba(12,18,34,0.88)',
-        color: '#f5d88e',
-        display: 'flex',
+        borderRadius: '50%',
+        background: 'rgba(32, 37, 33, 0.84)',
+        backdropFilter: 'blur(10px)',
+        border: '1px solid rgba(174, 184, 172, 0.22)',
+        color: '#EDE8DC',
+        display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
         cursor: 'pointer',
@@ -404,46 +452,46 @@ function OverlayModal({
         position: 'absolute',
         inset: 0,
         zIndex: 60,
-        background: 'rgba(5, 8, 17, 0.84)',
-        backdropFilter: 'blur(6px)',
+        background: 'rgba(12, 16, 13, 0.82)',
+        backdropFilter: 'blur(8px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 14,
+        padding: 16,
       }}
     >
       <motion.div
-        initial={{ scale: 0.92 }}
-        animate={{ scale: 1 }}
+        initial={{ scale: 0.94, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.94, opacity: 0 }}
         onClick={(e) => e.stopPropagation()}
-        style={{ width: '100%' }}
+        className="stitch-sheet"
+        style={{ width: '100%', maxWidth: 370, padding: 16 }}
       >
-        <OrnatePanel style={{ padding: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#f5d88e' }}>
-              {title}
-            </h3>
-            <button
-              type="button"
-              onClick={onClose}
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 8,
-                border: '1px solid rgba(216,178,102,0.35)',
-                background: 'rgba(18,26,46,0.9)',
-                color: '#f4ecdc',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <IconClose size={14} />
-            </button>
-          </div>
-          {children}
-        </OrnatePanel>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <h3 className="font-headline" style={{ margin: 0, fontSize: 19, color: '#EDE8DC' }}>
+            {title}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: '50%',
+              border: '1px solid rgba(174, 184, 172, 0.25)',
+              background: '#2C322E',
+              color: '#EDE8DC',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            <IconClose size={14} />
+          </button>
+        </div>
+        {children}
       </motion.div>
     </motion.div>
   );

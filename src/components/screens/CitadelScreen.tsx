@@ -1,25 +1,32 @@
 import React, { useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { IconStore, IconScroll } from '@/components/ui/ElyndraIcons';
+import { motion } from 'framer-motion';
+import {
+  IconStore,
+  IconScroll,
+  IconCrystal,
+  IconBackpack,
+  IconMagic,
+  IconShield,
+  IconCoin,
+} from '@/components/ui/ElyndraIcons';
 import { QUESTS } from '@/data/quests/quests';
+import { ALL_STAGES } from '@/data/stages/campaign';
 import { calculateAfkRewards } from '@/services/AfkService';
 import { AudioService } from '@/services/AudioService';
 import { useGameStore } from '@/store/useGameStore';
 import { assetUrl } from '@/utils/assets';
-import { AmbientParticlesOverlay } from '@/components/ui/FantasyPrimitives';
+import { formatNumber } from '@/utils/stats';
 
-interface CitadelBuilding {
+interface CitadelLandmark {
   id: string;
   label: string;
-  left: string;
-  top: string;
-  width: string;
-  height: string;
-  glowColor: string;
-  plaqueOffsetY?: number;
+  subtitle: string;
+  actionLabel: string;
+  style: React.CSSProperties;
+  accent: string;
+  icon: React.ReactNode;
   badge?: boolean;
-  sparkleType: 'arcane' | 'gold' | 'emerald' | 'crystal' | 'ember';
-  onClick: () => void;
+  onAction: () => void;
 }
 
 export function CitadelScreen() {
@@ -30,31 +37,7 @@ export function CitadelScreen() {
   const setQuestsModalOpen = useGameStore((s) => s.setQuestsModalOpen);
   const setShopModalOpen = useGameStore((s) => s.setShopModalOpen);
 
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-
-  // Smooth interactive 3D floating-island perspective tilt
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
-  const springCfg = { stiffness: 110, damping: 18, mass: 0.8 };
-  const rotateY = useSpring(useTransform(rawX, [-0.5, 0.5], [-7, 7]), springCfg);
-  const rotateX = useSpring(useTransform(rawY, [-0.5, 0.5], [6, -6]), springCfg);
-  const cloudShiftX = useSpring(useTransform(rawX, [-0.5, 0.5], [14, -14]), springCfg);
-  const cloudShiftY = useSpring(useTransform(rawY, [-0.5, 0.5], [8, -8]), springCfg);
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    rawX.set(nx);
-    rawY.set(ny);
-  };
-
-  const handlePointerLeave = () => {
-    rawX.set(0);
-    rawY.set(0);
-    setHoveredId(null);
-  };
+  const [selectedId, setSelectedId] = useState<string>('fountain');
 
   const claimableQuests = QUESTS.filter(
     (q) => !save.claimedQuests.includes(q.id) && q.getProgress(save) >= q.target
@@ -64,420 +47,394 @@ export function CitadelScreen() {
     save.afk,
     save.campaign.completedStages.length
   );
+  const completedCount = save.campaign.completedStages.length;
+  const totalStages = Math.max(1, ALL_STAGES.length);
+  const citadelProgress = Math.min(100, Math.max(8, Math.round((completedCount / totalStages) * 100)));
 
-  const triggerBuilding = (id: string, action: () => void) => {
-    AudioService.playClick();
-    setActiveId(id);
-    setTimeout(() => {
-      setActiveId(null);
-      action();
-    }, 150);
-  };
-
-  // Coordinates mathematically mapped to the rendered 464x664 cover frame of citadel_island.png (900x1600)
-  const buildings: CitadelBuilding[] = [
-    {
-      id: 'altar',
-      label: 'Altar das Almas',
-      left: '50%',
-      top: '18.5%',
-      width: '30%',
-      height: '20%',
-      glowColor: '#c084fc',
-      badge: canSummon,
-      sparkleType: 'arcane',
-      onClick: () => navigate('summon'),
-    },
+  const landmarks: CitadelLandmark[] = [
     {
       id: 'temple',
       label: 'Templo da Ascensão',
-      left: '23%',
-      top: '32.5%',
-      width: '34%',
-      height: '23%',
-      glowColor: '#ffe299',
-      sparkleType: 'gold',
-      onClick: () => navigate('heroes'),
+      subtitle: `Heróis & Evolução · Nv. ${save.playerLevel}`,
+      actionLabel: 'Abrir Heróis',
+      style: { top: '12%', right: '4%' },
+      accent: '#D8BC82',
+      icon: <IconShield size={14} color="#D8BC82" />,
+      onAction: () => navigate('heroes'),
     },
     {
       id: 'chronicles',
       label: 'Crônicas',
-      left: '76%',
-      top: '34%',
-      width: '34%',
-      height: '23%',
-      glowColor: '#4ade80',
-      sparkleType: 'emerald',
-      onClick: () => openHeroDetail('auren'),
+      subtitle: 'Histórias & Poder de Auren',
+      actionLabel: 'Ler Crônicas',
+      style: { top: '24%', left: '4%' },
+      accent: '#C9C2B2',
+      icon: <IconScroll size={14} color="#C9C2B2" />,
+      onAction: () => openHeroDetail('auren'),
     },
     {
       id: 'fountain',
       label: 'Fonte das Almas',
-      left: '50%',
-      top: '51.5%',
-      width: '32%',
-      height: '16%',
-      glowColor: '#8cf2ff',
+      subtitle: `Espólios AFK · +${formatNumber(afkPending.gold)} Ouro`,
+      actionLabel: 'Coletar',
+      style: { top: '48%', left: '26%' },
+      accent: '#7AA8BE',
+      icon: <IconCrystal size={14} color="#7AA8BE" />,
       badge: afkPending.gold > 0,
-      sparkleType: 'crystal',
-      onClick: () => setAfkModalOpen(true),
+      onAction: () => setAfkModalOpen(true),
+    },
+    {
+      id: 'altar',
+      label: 'Altar das Almas',
+      subtitle: canSummon ? 'Invocação pronta!' : 'Despertar novos heróis',
+      actionLabel: 'Ir ao Altar',
+      style: { bottom: '28%', right: '4%' },
+      accent: '#7AA8BE',
+      icon: <IconMagic size={14} color="#7AA8BE" />,
+      badge: canSummon,
+      onAction: () => navigate('summon'),
     },
     {
       id: 'market',
       label: 'Mercado Solar',
-      left: '24%',
-      top: '65.5%',
-      width: '36%',
-      height: '20%',
-      glowColor: '#fbbf24',
-      sparkleType: 'gold',
-      onClick: () => setShopModalOpen(true),
+      subtitle: 'Relíquias, ouro & ofertas diárias',
+      actionLabel: 'Abrir Loja',
+      style: { bottom: '12%', left: '4%' },
+      accent: '#A98758',
+      icon: <IconStore size={14} color="#A98758" />,
+      onAction: () => setShopModalOpen(true),
     },
     {
       id: 'forge',
       label: 'Forja & Mochila',
-      left: '74%',
-      top: '67.5%',
-      width: '34%',
-      height: '20%',
-      glowColor: '#fb923c',
-      sparkleType: 'ember',
-      onClick: () => navigate('inventory'),
+      subtitle: `${save.equipmentInventory.length} equipamentos guardados`,
+      actionLabel: 'Abrir Mochila',
+      style: { bottom: '6%', right: '4%' },
+      accent: '#D8BC82',
+      icon: <IconBackpack size={14} color="#D8BC82" />,
+      onAction: () => navigate('inventory'),
     },
   ];
 
+  const selected = landmarks.find((l) => l.id === selectedId) ?? landmarks[2];
+
+  const handlePinClick = (lm: CitadelLandmark) => {
+    AudioService.playClick();
+    if (selectedId === lm.id) {
+      lm.onAction();
+    } else {
+      setSelectedId(lm.id);
+    }
+  };
+
   return (
     <div
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
       style={{
         position: 'relative',
         flex: 1,
         width: '100%',
         height: '100%',
         overflow: 'hidden',
-        background: 'linear-gradient(180deg, #4b86be 0%, #99bedb 48%, #d7c7b5 100%)',
-        perspective: 1100,
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        background: '#181D19',
       }}
     >
-      {/* Top Floating Ribbons (Vendedores & Missões) */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 8,
-          left: 10,
-          right: 10,
-          zIndex: 30,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          pointerEvents: 'none',
-        }}
-      >
-        <CornerRibbon
-          icon={<IconStore size={17} />}
-          label="Vendedores"
-          onClick={() => setShopModalOpen(true)}
+      {/* Stitch Painted Floating Citadel Background */}
+      <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
+        <motion.img
+          src={assetUrl('assets/ui/redesign/backgrounds/citadel_bg.jpg')}
+          alt="Cidadela flutuante de Elyndra"
+          initial={{ scale: 1.03 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 0.9, ease: 'easeOut' }}
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
         />
-
         <div
-          className="landmark-pill"
           style={{
-            padding: '4px 13px',
-            fontSize: 11.5,
-            boxShadow: '0 6px 18px rgba(0,0,0,0.55)',
+            position: 'absolute',
+            inset: 0,
+            background:
+              'linear-gradient(180deg, rgba(24, 29, 25, 0.78) 0%, rgba(24, 29, 25, 0.16) 34%, rgba(24, 29, 25, 0.25) 66%, rgba(24, 29, 25, 0.94) 100%)',
           }}
-        >
-          Cidadela de Elyndra
-        </div>
-
-        <CornerRibbon
-          icon={<IconScroll size={17} />}
-          label="Missões"
-          badge={claimableQuests > 0}
-          onClick={() => setQuestsModalOpen(true)}
         />
       </div>
 
-      {/* Unified Interactive 3D Floating Sky-Island Stage */}
-      <motion.div
-        style={{
-          position: 'absolute',
-          inset: -12,
-          rotateX,
-          rotateY,
-          transformStyle: 'preserve-3d',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {/* Gentle continuous 3D floating levitation of the entire sky-island + its integrated buildings */}
-        <motion.div
-          animate={{ y: [-4, 5, -4] }}
-          transition={{ duration: 5.4, repeat: Infinity, ease: 'easeInOut' }}
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            transformStyle: 'preserve-3d',
-          }}
-        >
-          {/* Bespoke 3D Isometric Floating Sky-Island Painting */}
-          <img
-            src={assetUrl('assets/environments/main_hub/citadel_island.png')}
-            alt="Ilha Flutuante 3D — Cidadela de Elyndra"
-            draggable={false}
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              objectPosition: 'center center',
-              pointerEvents: 'none',
-              userSelect: 'none',
-            }}
-          />
-
-          {/* Subtle golden daylight atmospheric motes */}
-          <AmbientParticlesOverlay count={16} color="#fff2c2" />
-
-          {/* Integrated Architectural Building Hitboxes (part of the 3D island itself!) */}
-          {buildings.map((b) => {
-            const isHighlighted = hoveredId === b.id || activeId === b.id;
-            const isPressed = activeId === b.id;
-
-            return (
-              <div
-                key={b.id}
-                style={{
-                  position: 'absolute',
-                  left: b.left,
-                  top: b.top,
-                  width: b.width,
-                  height: b.height,
-                  transform: 'translate(-50%, -50%)',
-                  zIndex: isHighlighted ? 18 : 10,
-                }}
-              >
-                <motion.button
-                  type="button"
-                  aria-label={b.label}
-                  onMouseEnter={() => setHoveredId(b.id)}
-                  onMouseLeave={() => setHoveredId((curr) => (curr === b.id ? null : curr))}
-                  onClick={() => triggerBuilding(b.id, b.onClick)}
-                  animate={
-                    isPressed
-                      ? { scale: 1.07 }
-                      : isHighlighted
-                        ? { scale: 1.035 }
-                        : { scale: 1 }
-                  }
-                  transition={{ duration: 0.16 }}
-                  style={{
-                    position: 'relative',
-                    width: '100%',
-                    height: '100%',
-                    background: 'transparent',
-                    border: 'none',
-                    padding: 0,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'flex-end',
-                    outline: 'none',
-                  }}
-                >
-                {/* Soft architectural aura integrated onto the building itself */}
-                <motion.div
-                  animate={{
-                    opacity: isHighlighted ? 0.78 : [0.16, 0.34, 0.16],
-                    scale: isHighlighted ? 1.08 : [0.96, 1.04, 0.96],
-                  }}
-                  transition={
-                    isHighlighted
-                      ? { duration: 0.18 }
-                      : { duration: 3.0, repeat: Infinity, ease: 'easeInOut' }
-                  }
-                  style={{
-                    position: 'absolute',
-                    inset: '6% 8%',
-                    borderRadius: '50%',
-                    background: `radial-gradient(ellipse at center, ${b.glowColor}88 0%, ${b.glowColor}26 48%, transparent 74%)`,
-                    filter: 'blur(6px)',
-                    pointerEvents: 'none',
-                  }}
-                />
-
-                {/* Living localized elemental sparkles rising directly from the building */}
-                <BuildingSparkles color={b.glowColor} type={b.sparkleType} />
-
-                {/* Architectural Wood & Gold Nameplate Plaque anchored to the building's base */}
-                <div
-                  style={{
-                    position: 'relative',
-                    marginBottom: -4,
-                    padding: '3px 9px',
-                    borderRadius: 8,
-                    background: isHighlighted
-                      ? 'linear-gradient(180deg, rgba(28, 44, 68, 0.96) 0%, rgba(12, 18, 29, 0.98) 100%)'
-                      : 'linear-gradient(180deg, rgba(17, 28, 44, 0.9) 0%, rgba(9, 11, 16, 0.95) 100%)',
-                    border: isHighlighted
-                      ? `1.5px solid ${b.glowColor}`
-                      : '1.5px solid rgba(201, 164, 92, 0.78)',
-                    boxShadow: isHighlighted
-                      ? `0 4px 16px rgba(0,0,0,0.75), 0 0 14px ${b.glowColor}88`
-                      : '0 3px 10px rgba(0,0,0,0.72)',
-                    color: '#EDE8DC',
-                    fontFamily: 'var(--font-display)',
-                    fontSize: 10.5,
-                    fontWeight: 800,
-                    letterSpacing: '0.02em',
-                    whiteSpace: 'nowrap',
-                    textShadow: '0 1px 3px #000',
-                    transition: 'all 0.16s ease',
-                  }}
-                >
-                  {b.label}
-                  {b.badge && <span className="notif-dot">!</span>}
-                </div>
-              </motion.button>
-              </div>
-            );
-          })}
-        </motion.div>
-
-        {/* Soft Parallax Foreground Sky-Cloud Wisps drifting gently below the floating island */}
-        <motion.div
-          style={{
-            position: 'absolute',
-            left: '-10%',
-            right: '-10%',
-            bottom: '-2%',
-            height: '16%',
-            x: cloudShiftX,
-            y: cloudShiftY,
-            background:
-              'radial-gradient(ellipse at 25% 85%, rgba(255,248,236,0.55) 0%, transparent 55%), radial-gradient(ellipse at 78% 90%, rgba(255,244,228,0.52) 0%, transparent 58%)',
-            filter: 'blur(12px)',
-            pointerEvents: 'none',
-            zIndex: 20,
-          }}
-        />
-      </motion.div>
-    </div>
-  );
-}
-
-function BuildingSparkles({
-  color,
-  type,
-}: {
-  color: string;
-  type: CitadelBuilding['sparkleType'];
-}) {
-  const dots =
-    type === 'ember'
-      ? [
-          { left: '54%', bottom: '58%', delay: 0 },
-          { left: '58%', bottom: '66%', delay: 0.7 },
-          { left: '50%', bottom: '62%', delay: 1.4 },
-        ]
-      : [
-          { left: '34%', bottom: '42%', delay: 0.2 },
-          { left: '52%', bottom: '56%', delay: 0.9 },
-          { left: '66%', bottom: '44%', delay: 1.6 },
-        ];
-
-  return (
-    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'visible' }}>
-      {dots.map((d, i) => (
-        <motion.span
-          key={i}
-          animate={{
-            y: [0, -24],
-            opacity: [0, 0.95, 0],
-            scale: [0.5, 1.1, 0.2],
-          }}
-          transition={{
-            duration: 2.3,
-            delay: d.delay,
-            repeat: Infinity,
-            ease: 'easeOut',
-          }}
-          style={{
-            position: 'absolute',
-            left: d.left,
-            bottom: d.bottom,
-            width: 5,
-            height: 5,
-            borderRadius: '50%',
-            background: color,
-            boxShadow: `0 0 10px ${color}, 0 0 4px #fff`,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
-function CornerRibbon({
-  icon,
-  label,
-  badge = false,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  badge?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{
-        pointerEvents: 'auto',
-        background: 'transparent',
-        border: 'none',
-        cursor: 'pointer',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 3,
-        color: '#fff4dc',
-        padding: 0,
-      }}
-    >
+      {/* Main Content */}
       <div
         style={{
           position: 'relative',
-          width: 40,
-          height: 40,
-          borderRadius: 10,
-          background: 'linear-gradient(180deg, rgba(17,28,44,0.95) 0%, rgba(9,11,16,0.96) 100%)',
-          border: '1.5px solid #C9A45C',
+          zIndex: 10,
+          flex: 1,
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: '#F1D28A',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.65)',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          padding: '14px 16px 14px',
+          minHeight: 0,
         }}
       >
-        {icon}
-        {badge && <span className="notif-dot">!</span>}
+        {/* Title & Quick Access */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+          <div>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                color: '#D8BC82',
+                marginBottom: 2,
+              }}
+            >
+              Centro de Comando
+            </div>
+            <h1
+              className="font-headline"
+              style={{
+                margin: 0,
+                fontSize: 25,
+                lineHeight: 1.15,
+                fontWeight: 700,
+                color: '#EDE8DC',
+                textShadow: '0 2px 14px rgba(0, 0, 0, 0.65)',
+              }}
+            >
+              Cidadela de Elyndra
+            </h1>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={() => {
+                AudioService.playClick();
+                setShopModalOpen(true);
+              }}
+              className="stitch-btn-secondary"
+              style={{ minHeight: 36, padding: '6px 11px', fontSize: 12, borderRadius: 12 }}
+            >
+              <IconStore size={14} color="#D8BC82" />
+              <span>Vendedores</span>
+            </button>
+
+            <button
+              type="button"
+              aria-label="Missões da Cidadela"
+              onClick={() => {
+                AudioService.playClick();
+                setQuestsModalOpen(true);
+              }}
+              style={{
+                position: 'relative',
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
+                background: 'rgba(44, 50, 46, 0.84)',
+                border: '1px solid rgba(174, 184, 172, 0.24)',
+                color: '#EDE8DC',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <IconScroll size={16} color="#D8BC82" />
+              {claimableQuests > 0 && (
+                <span
+                  aria-label="Recompensa disponível"
+                  style={{
+                    position: 'absolute',
+                    top: 5,
+                    right: 5,
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    background: '#D8BC82',
+                  }}
+                />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Spatial Landmark Pins over Floating Citadel Architecture */}
+        <div style={{ position: 'relative', flex: 1, minHeight: 220, margin: '8px 0' }}>
+          {landmarks.map((lm) => {
+            const isSelected = selected.id === lm.id;
+            return (
+              <button
+                key={lm.id}
+                type="button"
+                onClick={() => handlePinClick(lm)}
+                className={`stitch-pin ${isSelected ? 'stitch-pin-active' : ''}`}
+                style={{
+                  position: 'absolute',
+                  ...lm.style,
+                  borderColor: isSelected ? '#D8BC82' : undefined,
+                }}
+              >
+                {lm.icon}
+                <span>{lm.label}</span>
+                {lm.badge && (
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: '50%',
+                      background: '#D8BC82',
+                      flexShrink: 0,
+                    }}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Frosted Stone Command Summary Sheet */}
+        <section
+          className="stitch-sheet"
+          style={{
+            padding: '14px 16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <div style={{ minWidth: 0 }}>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.07em',
+                  color: '#C9C2B2',
+                }}
+              >
+                Construção em Destaque
+              </div>
+              <h2
+                className="font-headline"
+                style={{
+                  margin: '2px 0 0',
+                  fontSize: 19,
+                  lineHeight: 1.2,
+                  fontWeight: 600,
+                  color: '#EDE8DC',
+                }}
+              >
+                {selected.label}
+              </h2>
+              <div style={{ fontSize: 12, color: '#C9C2B2', marginTop: 2 }}>
+                {selected.subtitle}
+              </div>
+            </div>
+
+            <span
+              style={{
+                padding: '4px 10px',
+                borderRadius: 9999,
+                background: '#536B50',
+                color: '#EDE8DC',
+                fontSize: 11.5,
+                fontWeight: 600,
+                flexShrink: 0,
+              }}
+            >
+              Ativo
+            </span>
+          </div>
+
+          {/* Citadel Progress Bar */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                fontSize: 12,
+                color: '#C9C2B2',
+              }}
+            >
+              <span>Progresso do Reino</span>
+              <span className="font-mono-num" style={{ color: '#EDE8DC', fontWeight: 500 }}>
+                {citadelProgress}%
+              </span>
+            </div>
+            <div
+              style={{
+                width: '100%',
+                height: 6,
+                borderRadius: 9999,
+                background: '#2C322E',
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                style={{
+                  width: `${citadelProgress}%`,
+                  height: '100%',
+                  borderRadius: 9999,
+                  background: '#D8BC82',
+                }}
+              />
+            </div>
+          </div>
+
+          {/* AFK Summary + Primary Action */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              paddingTop: 10,
+              borderTop: '1px solid rgba(174, 184, 172, 0.15)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                AudioService.playClick();
+                setAfkModalOpen(true);
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                color: '#C9C2B2',
+                fontSize: 12,
+                cursor: 'pointer',
+              }}
+            >
+              <IconCoin size={15} color="#D8BC82" />
+              <span>
+                Fonte acumulada:{' '}
+                <strong className="font-mono-num" style={{ color: '#EDE8DC' }}>
+                  +{formatNumber(afkPending.gold)}
+                </strong>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                AudioService.playClick();
+                selected.onAction();
+              }}
+              className="stitch-btn-primary"
+              style={{ flexShrink: 0 }}
+            >
+              {selected.actionLabel}
+            </button>
+          </div>
+        </section>
       </div>
-      <span
-        style={{
-          fontSize: 10,
-          fontWeight: 800,
-          textShadow: '0 1px 4px #000, 0 0 4px #000',
-        }}
-      >
-        {label}
-      </span>
-    </button>
+    </div>
   );
 }

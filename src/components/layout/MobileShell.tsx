@@ -55,37 +55,35 @@ export function MobileShell({
       <div className="elyndra-mobile-frame">
         <ToastBanner toast={toast} />
 
-        {/* Obsidian-Night & Antique-Gold Top Profile Bar */}
+        {/* Stitch Organic Frosted-Stone Top Profile Bar */}
         {!hideChrome && (
           <header
             style={{
               position: 'relative',
               zIndex: 35,
-              padding: 'calc(8px + env(safe-area-inset-top, 0px)) 10px 8px',
-              background:
-                'linear-gradient(180deg, rgba(17, 28, 44, 0.96) 0%, rgba(9, 11, 16, 0.98) 100%)',
-              borderBottom: '1.5px solid rgba(201, 164, 92, 0.58)',
-              boxShadow: '0 4px 18px rgba(0, 0, 0, 0.72)',
+              padding: 'calc(8px + env(safe-area-inset-top, 0px)) 12px 8px',
+              background: 'rgba(32, 37, 33, 0.84)',
+              backdropFilter: 'blur(14px)',
+              WebkitBackdropFilter: 'blur(14px)',
+              borderBottom: '1px solid rgba(174, 184, 172, 0.15)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: 6,
+              gap: 8,
             }}
           >
-            {/* Ornate Circular Avatar + Name + Level + Power */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+            {/* Circular Avatar + Name + Level · Power */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
               <div
                 style={{
                   position: 'relative',
-                  width: 42,
-                  height: 42,
+                  width: 34,
+                  height: 34,
                   borderRadius: '50%',
-                  border: '2px solid #C9A45C',
-                  boxShadow:
-                    '0 0 0 1px rgba(241, 210, 138, 0.35), 0 0 14px rgba(78, 168, 255, 0.38)',
+                  border: '1px solid rgba(169, 135, 88, 0.65)',
                   overflow: 'hidden',
                   flexShrink: 0,
-                  background: '#090B10',
+                  background: '#181D19',
                 }}
               >
                 <img
@@ -95,48 +93,52 @@ export function MobileShell({
                 />
               </div>
 
-              <div style={{ minWidth: 0, lineHeight: 1.18 }}>
+              <div style={{ minWidth: 0, flex: 1, lineHeight: 1.25 }}>
                 <div
-                  className="font-display"
                   style={{
-                    fontSize: 11.5,
-                    fontWeight: 700,
+                    fontSize: 12.5,
+                    fontWeight: 600,
                     color: '#EDE8DC',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    letterSpacing: '0.01em',
+                  }}
+                >
+                  {save.playerName}
+                </div>
+                <div
+                  className="font-mono-num"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    fontSize: 10.5,
+                    color: '#C9C2B2',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                   }}
                 >
-                  {save.playerName}
-                </div>
-                <div style={{ fontSize: 10, color: '#8993A5', fontWeight: 600 }}>
-                  Nv. {save.playerLevel} · Avalon
-                </div>
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 3,
-                    fontSize: 11,
-                    fontWeight: 800,
-                    color: '#F1D28A',
-                  }}
-                >
-                  <IconBolt size={11} color="#F1D28A" />
-                  {formatNumber(teamPower)}
+                  <span>Nv.{save.playerLevel}</span>
+                  <span style={{ opacity: 0.45 }}>·</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color: '#D8BC82', fontWeight: 600 }}>
+                    <IconBolt size={10} color="#D8BC82" />
+                    {formatNumber(teamPower)}
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* Obsidian-Gold Resource Counters + Settings */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            {/* Rounded-Full Resource Pills + Circular Settings Button */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
               <ObsidianResourcePill
-                icon={<IconCoin size={14} color="#F1D28A" />}
+                icon={<IconCoin size={13} color="#D8BC82" />}
                 value={formatNumber(save.resources.gold)}
               />
 
               <ObsidianResourcePill
-                icon={<IconCrystal size={14} color="#4EA8FF" />}
+                icon={<IconCrystal size={13} color="#7AA8BE" />}
                 value={formatNumber(save.resources.astralCrystals)}
               />
 
@@ -145,26 +147,27 @@ export function MobileShell({
                 aria-label="Configurações"
                 onClick={() => navigate('settings')}
                 style={{
-                  width: 31,
-                  height: 31,
-                  borderRadius: 8,
+                  width: 34,
+                  height: 34,
+                  borderRadius: '50%',
                   border:
                     screen === 'settings'
-                      ? '1.5px solid #F1D28A'
-                      : '1px solid rgba(201, 164, 92, 0.5)',
+                      ? '1px solid #D8BC82'
+                      : '1px solid rgba(174, 184, 172, 0.2)',
                   background:
                     screen === 'settings'
-                      ? 'linear-gradient(180deg, rgba(201,164,92,0.3) 0%, rgba(17,28,44,0.95) 100%)'
-                      : 'linear-gradient(180deg, #162338 0%, #090b10 100%)',
-                  color: '#F1D28A',
+                      ? 'rgba(38, 59, 50, 0.92)'
+                      : 'rgba(44, 50, 46, 0.82)',
+                  color: screen === 'settings' ? '#D8BC82' : '#EDE8DC',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
                   flexShrink: 0,
+                  transition: 'background-color 0.15s ease, border-color 0.15s ease',
                 }}
               >
-                <IconSettings size={15} />
+                <IconSettings size={16} />
               </button>
             </div>
           </header>
@@ -178,24 +181,26 @@ export function MobileShell({
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
+            background: '#181D19',
           }}
         >
           {children}
         </main>
 
-        {/* Obsidian-Midnight & Luminous-Gold 5-Tab Bottom Navigation Bar */}
+        {/* Stitch Organic Frosted-Stone 5-Tab Bottom Navigation Bar */}
         {!hideChrome && (
           <nav
+            aria-label="Navegação principal"
             style={{
               position: 'relative',
               zIndex: 35,
               display: 'grid',
               gridTemplateColumns: 'repeat(5, 1fr)',
-              background:
-                'linear-gradient(180deg, rgba(17, 28, 44, 0.96) 0%, rgba(9, 11, 16, 0.99) 100%)',
-              borderTop: '1.5px solid rgba(201, 164, 92, 0.58)',
-              padding: '4px 5px calc(7px + env(safe-area-inset-bottom, 0px))',
-              boxShadow: '0 -6px 20px rgba(0, 0, 0, 0.72)',
+              background: 'rgba(32, 37, 33, 0.96)',
+              backdropFilter: 'blur(14px)',
+              WebkitBackdropFilter: 'blur(14px)',
+              borderTop: '1px solid rgba(174, 184, 172, 0.16)',
+              padding: '0 4px calc(6px + env(safe-area-inset-bottom, 0px))',
             }}
           >
             {NAV_ITEMS.map((item) => {
@@ -214,39 +219,60 @@ export function MobileShell({
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={active ? 'page' : undefined}
                   onClick={() => navigate(item.id)}
                   style={{
                     position: 'relative',
-                    background: active
-                      ? 'linear-gradient(180deg, rgba(201,164,92,0.24) 0%, rgba(17,28,44,0.92) 72%, rgba(9,11,16,0.96) 100%)'
-                      : 'transparent',
-                    border: active
-                      ? '1px solid rgba(241, 210, 138, 0.72)'
-                      : '1px solid transparent',
-                    borderRadius: 10,
-                    color: active ? '#F1D28A' : '#8993A5',
+                    background: 'transparent',
+                    border: 'none',
+                    color: active ? '#D8BC82' : '#AEB8AC',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: 3,
-                    padding: '6px 2px 5px',
+                    padding: '9px 2px 6px',
                     cursor: 'pointer',
-                    marginTop: active ? -5 : 0,
-                    boxShadow: active
-                      ? '0 -2px 14px rgba(241,210,138,0.25), 0 0 12px rgba(78,168,255,0.16)'
-                      : 'none',
-                    transition: 'all 0.16s ease',
+                    transition: 'color 0.15s ease',
                   }}
                 >
-                  {showBadge && <span className="notif-dot">!</span>}
-                  {item.icon}
+                  {/* Discrete 2px top active indicator bar */}
+                  {active && (
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 14,
+                        right: 14,
+                        height: 2,
+                        borderRadius: 99,
+                        background: '#D8BC82',
+                      }}
+                    />
+                  )}
+                  <span style={{ position: 'relative', display: 'inline-flex' }}>
+                    {item.icon}
+                    {showBadge && (
+                      <span
+                        aria-label="Notificação"
+                        style={{
+                          position: 'absolute',
+                          top: -2,
+                          right: -5,
+                          width: 7,
+                          height: 7,
+                          borderRadius: '50%',
+                          background: '#D8BC82',
+                          boxShadow: '0 0 0 2px #202521',
+                        }}
+                      />
+                    )}
+                  </span>
                   <span
-                    className="font-display"
                     style={{
-                      fontSize: 9.5,
-                      fontWeight: active ? 700 : 600,
-                      letterSpacing: '0.04em',
+                      fontSize: 11,
+                      fontWeight: active ? 700 : 500,
+                      letterSpacing: '0.02em',
                     }}
                   >
                     {item.label}
@@ -270,18 +296,18 @@ function ObsidianResourcePill({
 }) {
   return (
     <div
+      className="font-mono-num"
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 5,
-        padding: '4px 9px 4px 7px',
-        borderRadius: 8,
-        background: 'rgba(9, 11, 16, 0.88)',
-        border: '1px solid rgba(201, 164, 92, 0.42)',
+        gap: 4,
+        padding: '4px 9px',
+        borderRadius: 9999,
+        background: 'rgba(44, 50, 46, 0.84)',
+        border: '1px solid rgba(174, 184, 172, 0.16)',
         fontSize: 11.5,
-        fontWeight: 700,
+        fontWeight: 500,
         color: '#EDE8DC',
-        boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.65)',
       }}
     >
       {icon}

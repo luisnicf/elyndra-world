@@ -27,8 +27,10 @@ export async function preloadRealmAssets(
   onProgress: (info: PreloadProgressInfo) => void
 ): Promise<void> {
   const urls = new Set<string>([
-    assetUrl('assets/ui/backgrounds/campaign_map.png'),
-    assetUrl('assets/ui/icons/afk_chest.png'),
+    assetUrl('assets/ui/redesign/backgrounds/campaign_bg.jpg'),
+    assetUrl('assets/ui/redesign/backgrounds/citadel_bg.jpg'),
+    assetUrl('assets/ui/redesign/backgrounds/lands_bg.jpg'),
+    assetUrl('assets/ui/redesign/backgrounds/altar_bg.jpg'),
     assetUrl('assets/enemies/thorn_stalker.png'),
   ]);
 

@@ -2,36 +2,33 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   IconSwords,
-  IconHourglass,
   IconCompass,
-  IconBackpack,
-  IconStore,
   IconScroll,
   IconLock,
   IconCheck,
-  IconCrown,
   IconClose,
   IconShield,
-  IconMagic,
+  IconCoin,
+  IconCrystal,
+  IconBackpack,
 } from '@/components/ui/ElyndraIcons';
 import { HERO_MAP } from '@/data/heroes/heroes';
 import { QUESTS } from '@/data/quests/quests';
 import { ALL_STAGES, CAMPAIGN_CHAPTERS, STAGE_MAP } from '@/data/stages/campaign';
-import { calculateAfkRewards, formatAfkDuration } from '@/services/AfkService';
+import { calculateAfkRewards } from '@/services/AfkService';
 import { AudioService } from '@/services/AudioService';
 import { useGameStore } from '@/store/useGameStore';
 import { assetUrl } from '@/utils/assets';
-import { formatNumber } from '@/utils/stats';
-import { AmbientParticlesOverlay, FantasyButton } from '@/components/ui/FantasyPrimitives';
+import { computeTeamPower, formatNumber } from '@/utils/stats';
 import { CampaignPatrolStage } from '@/components/campaign/CampaignPatrolStage';
 import type { PatrolPhase } from '@/game/scenes/CampaignPatrolScene';
 
-// Aligned along the real winding cobblestone road on campaign_map.png (climbing to the lighthouse!)
+// Organic progression nodes aligned along the Stitch Emerald Forest cobblestone trail
 const NODE_POSITIONS: { left: string; top: string }[] = [
-  { left: '66%', top: '53%' }, // Stage X-1 (lower bridge bend)
-  { left: '38%', top: '43%' }, // Stage X-2 (emerald mid bend)
-  { left: '35%', top: '29%' }, // Stage X-3 (upper waterfall bend)
-  { left: '50%', top: '16%' }, // Stage X-4 (Boss Lighthouse Sanctuary)
+  { left: '66%', top: '62%' }, // Stage X-1
+  { left: '42%', top: '46%' }, // Stage X-2
+  { left: '26%', top: '26%' }, // Stage X-3
+  { left: '50%', top: '8%' },  // Stage X-4 (Shrine Boss)
 ];
 
 export function CampaignScreen() {
@@ -39,16 +36,12 @@ export function CampaignScreen() {
   const selectedStageId = useGameStore((s) => s.selectedStageId);
   const selectStage = useGameStore((s) => s.selectStage);
   const openPreBattle = useGameStore((s) => s.openPreBattle);
-  const navigate = useGameStore((s) => s.navigate);
   const setAfkModalOpen = useGameStore((s) => s.setAfkModalOpen);
   const setQuestsModalOpen = useGameStore((s) => s.setQuestsModalOpen);
-  const setShopModalOpen = useGameStore((s) => s.setShopModalOpen);
   const quickClaimAfk = useGameStore((s) => s.quickClaimAfk);
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [worldMapOpen, setWorldMapOpen] = useState(false);
-
-  // Autonomous live AFK hero patrol & roaming skirmish state machine
   const [patrolPhase, setPatrolPhase] = useState<PatrolPhase>('march_right');
   const [chestPulseTick, setChestPulseTick] = useState(0);
 
@@ -103,6 +96,12 @@ export function CampaignScreen() {
     .filter(Boolean);
   const activeHeroIds = activeHeroes.map((h) => h.id);
 
+  const teamPower = computeTeamPower(
+    save.formation,
+    save.heroes,
+    save.equipmentInventory
+  );
+
   const afkPending = calculateAfkRewards(
     save.afk,
     save.campaign.completedStages.length,
@@ -113,8 +112,8 @@ export function CampaignScreen() {
     (q) => !save.claimedQuests.includes(q.id) && q.getProgress(save) >= q.target
   ).length;
 
-  const isSkirmish = patrolPhase === 'skirmish';
   const isLootFlying = patrolPhase === 'loot_fly';
+  const romanChapter = chapter.id === 1 ? 'I' : chapter.id === 2 ? 'II' : 'III';
 
   return (
     <div
@@ -127,442 +126,446 @@ export function CampaignScreen() {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
+        background: '#181D19',
       }}
     >
-      {/* Bespoke 3D/2.5D Illustrated Campaign Overworld Map */}
-      <motion.img
-        key={chapter.id}
-        src={
-          chapter.id === 1
-            ? assetUrl('assets/ui/backgrounds/campaign_map.png')
-            : chapter.battlefieldBg
-        }
-        alt={chapter.name}
-        initial={{ scale: 1.05, opacity: 0.75 }}
-        animate={{ scale: 1.01, opacity: 1 }}
-        transition={{ duration: 0.55 }}
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          zIndex: 0,
-        }}
-      />
-
-      {/* Light vignette only at extreme top/bottom so the sunlit island & patrol clearing shine! */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background:
-            'linear-gradient(180deg, rgba(16,14,12,0.42) 0%, rgba(16,14,12,0.02) 32%, rgba(16,14,12,0.05) 68%, rgba(16,11,8,0.82) 100%)',
-          zIndex: 1,
-        }}
-      />
-
-      <AmbientParticlesOverlay count={14} color="#fff2c2" />
-
-      {/* Top Floating Ribbons: Vendedores (left) · Chapter Banner (center) · Missões (right) */}
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 12,
-          padding: '8px 10px 0',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-        }}
-      >
-        <FloatingRibbonBtn
-          icon={<IconStore size={18} />}
-          label="Vendedores"
-          onClick={() => setShopModalOpen(true)}
+      {/* Stitch Emerald Forest Background */}
+      <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
+        <motion.img
+          key={chapter.id}
+          src={
+            chapter.id === 1
+              ? assetUrl('assets/ui/redesign/backgrounds/campaign_bg.jpg')
+              : chapter.battlefieldBg
+          }
+          alt={chapter.name}
+          initial={{ scale: 1.03, opacity: 0.8 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.55 }}
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
         />
-
         <div
-          className="landmark-pill"
           style={{
-            padding: '4px 12px',
-            flexDirection: 'column',
-            gap: 1,
-            textAlign: 'center',
+            position: 'absolute',
+            inset: 0,
+            background:
+              'linear-gradient(180deg, rgba(24, 29, 25, 0.84) 0%, rgba(24, 29, 25, 0.16) 30%, rgba(24, 29, 25, 0.22) 64%, rgba(24, 29, 25, 0.95) 100%)',
           }}
-        >
-          <span style={{ fontSize: 11, color: '#F1D28A' }}>{chapter.name}</span>
-          <span
-            style={{
-              fontSize: 9.5,
-              fontFamily: 'var(--font-body)',
-              color: '#8993A5',
-              fontWeight: 600,
-            }}
-          >
-            Fase {activeStage.id} · {activeStage.name}
-          </span>
-        </div>
-
-        <FloatingRibbonBtn
-          icon={<IconScroll size={18} />}
-          label="Missões"
-          badge={claimableQuests > 0}
-          onClick={() => setQuestsModalOpen(true)}
         />
       </div>
 
-      {/* Interactive Winding Stage Path on the Map */}
-      <div style={{ position: 'absolute', inset: 0, zIndex: 6, pointerEvents: 'none' }}>
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-        >
-          <path
-            d="M 66 53 Q 48 50 38 43 T 35 29 T 50 16"
-            fill="none"
-            stroke="#ffe699"
-            strokeWidth="0.75"
-            strokeDasharray="1.8 1.6"
-            opacity="0.9"
-          />
-        </svg>
-
-        {chapter.stages.map((st, idx) => {
-          const pos = NODE_POSITIONS[idx] ?? NODE_POSITIONS[0];
-          const unlocked = isStageUnlocked(st.id);
-          const cleared = isCleared(st.id);
-          const isSelected = activeStage.id === st.id;
-
-          return (
+      {/* Main Campaign Progression Layout */}
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 10,
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          padding: '14px 16px 14px',
+          minHeight: 0,
+        }}
+      >
+        {/* Chapter Header + AFK Chest Pill + Map/Quests */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+          <div style={{ minWidth: 0 }}>
             <div
-              key={st.id}
               style={{
-                position: 'absolute',
-                left: pos.left,
-                top: pos.top,
-                transform: 'translate(-50%, -50%)',
-                pointerEvents: 'auto',
+                fontSize: 11,
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                color: '#D8BC82',
+                marginBottom: 2,
               }}
             >
-              <motion.button
+              Capítulo {romanChapter} · Fase {activeStage.id}
+            </div>
+            <h1
+              className="font-headline"
+              style={{
+                margin: 0,
+                fontSize: 25,
+                lineHeight: 1.15,
+                fontWeight: 700,
+                color: '#EDE8DC',
+                textShadow: '0 2px 14px rgba(0, 0, 0, 0.65)',
+              }}
+            >
+              {chapter.name}
+            </h1>
+            <div style={{ fontSize: 12, color: '#C9C2B2', marginTop: 2 }}>
+              {activeStage.name}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            {/* AFK Loot Pill */}
+            <motion.button
+              key={chestPulseTick}
+              type="button"
+              onClick={() => {
+                AudioService.playClick();
+                if (afkPending.gold > 0) {
+                  setAfkModalOpen(true);
+                } else {
+                  quickClaimAfk();
+                }
+              }}
+              animate={isLootFlying ? { scale: [1, 1.08, 1] } : {}}
+              transition={{ duration: 0.45 }}
+              className="stitch-pin"
+              style={{
+                padding: '6px 10px',
+                borderColor: afkPending.gold > 0 ? 'rgba(216, 188, 130, 0.6)' : undefined,
+              }}
+            >
+              <IconBackpack size={14} color="#D8BC82" />
+              <span className="font-mono-num" style={{ fontSize: 12 }}>
+                +{formatNumber(afkPending.gold)}
+              </span>
+            </motion.button>
+
+            <button
+              type="button"
+              aria-label="Capítulos da Campanha"
+              onClick={() => {
+                AudioService.playClick();
+                setWorldMapOpen(true);
+              }}
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                background: 'rgba(44, 50, 46, 0.84)',
+                border: '1px solid rgba(174, 184, 172, 0.22)',
+                color: '#EDE8DC',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <IconCompass size={15} color="#D8BC82" />
+            </button>
+
+            <button
+              type="button"
+              aria-label="Missões da Campanha"
+              onClick={() => {
+                AudioService.playClick();
+                setQuestsModalOpen(true);
+              }}
+              style={{
+                position: 'relative',
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                background: 'rgba(44, 50, 46, 0.84)',
+                border: '1px solid rgba(174, 184, 172, 0.22)',
+                color: '#EDE8DC',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <IconScroll size={15} color="#D8BC82" />
+              {claimableQuests > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: 5,
+                    right: 5,
+                    width: 7,
+                    height: 7,
+                    borderRadius: '50%',
+                    background: '#D8BC82',
+                  }}
+                />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Organic Trail Progression Nodes + Live Phaser 3 Patrol Clearing */}
+        <div
+          style={{
+            position: 'relative',
+            flex: 1,
+            minHeight: 220,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-end',
+          }}
+        >
+          {/* Progression Nodes */}
+          {chapter.stages.map((st, idx) => {
+            const pos = NODE_POSITIONS[idx] ?? { left: '50%', top: '30%' };
+            const unlocked = isStageUnlocked(st.id);
+            const cleared = isCleared(st.id);
+            const selected = activeStage.id === st.id;
+
+            return (
+              <button
+                key={st.id}
                 type="button"
-                whileTap={{ scale: 0.9 }}
                 onClick={() => {
+                  if (!unlocked) return;
+                  AudioService.playClick();
                   selectStage(st.id);
-                  if (unlocked) AudioService.playClick();
                 }}
                 style={{
+                  position: 'absolute',
+                  left: pos.left,
+                  top: pos.top,
+                  transform: 'translate(-50%, -50%)',
+                  zIndex: selected ? 18 : 12,
                   background: 'transparent',
                   border: 'none',
-                  cursor: 'pointer',
+                  padding: 0,
+                  cursor: unlocked ? 'pointer' : 'default',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
-                  gap: 2,
-                  padding: 0,
+                  gap: 4,
                 }}
               >
-                {isSelected ? (
-                  <motion.div
-                    animate={{ y: [0, -5, 0] }}
-                    transition={{ duration: 1.7, repeat: Infinity, ease: 'easeInOut' }}
+                {selected ? (
+                  <div
                     style={{
-                      width: 44,
-                      height: 44,
+                      width: 48,
+                      height: 48,
                       borderRadius: '50%',
-                      border: '2.5px solid #8cf2ff',
-                      boxShadow:
-                        '0 0 18px rgba(140, 242, 255, 0.9), 0 4px 12px rgba(0,0,0,0.7)',
-                      overflow: 'hidden',
-                      background: '#22182e',
+                      padding: 2,
+                      background: '#D8BC82',
+                      boxShadow: '0 6px 20px rgba(0, 0, 0, 0.65)',
                     }}
                   >
                     <img
-                      src={
-                        activeHeroes[0]?.assets.portrait ??
-                        assetUrl('assets/characters/auren/portrait.png')
-                      }
-                      alt="Fase Atual"
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      src={activeHeroes[0]?.assets.portrait ?? assetUrl('assets/characters/auren/portrait.png')}
+                      alt={`Fase ${st.id}`}
+                      style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
                     />
-                  </motion.div>
-                ) : (
+                  </div>
+                ) : cleared ? (
                   <div
                     style={{
-                      width: st.isBossStage ? 36 : 30,
-                      height: st.isBossStage ? 36 : 30,
+                      width: 34,
+                      height: 34,
                       borderRadius: '50%',
-                      border: `2px solid ${
-                        cleared ? '#6ee7b7' : unlocked ? '#ffe299' : '#857767'
-                      }`,
-                      background: cleared
-                        ? 'radial-gradient(circle, #219968 0%, #0e4a31 100%)'
-                        : st.isBossStage
-                          ? 'radial-gradient(circle, #b91c1c 0%, #450a0a 100%)'
-                          : unlocked
-                            ? 'radial-gradient(circle, #7e46b8 0%, #341757 100%)'
-                            : 'rgba(32, 24, 20, 0.88)',
-                      color: '#fff6e5',
+                      background: '#536B50',
+                      border: '1px solid rgba(237, 232, 220, 0.35)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.65)',
+                      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.45)',
                     }}
                   >
-                    {!unlocked ? (
-                      <IconLock size={12} />
-                    ) : cleared ? (
-                      <IconCheck size={14} />
-                    ) : st.isBossStage ? (
-                      <IconCrown size={15} color="#F1D28A" />
+                    <IconCheck size={16} color="#EDE8DC" />
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: '50%',
+                      background: 'rgba(32, 37, 33, 0.92)',
+                      border: '1px solid rgba(174, 184, 172, 0.3)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {unlocked ? (
+                      <IconSwords size={15} color="#D8BC82" />
                     ) : (
-                      <IconSwords size={13} />
+                      <IconLock size={14} color="#AEB8AC" />
                     )}
                   </div>
                 )}
 
                 <span
+                  className="font-mono-num"
                   style={{
-                    padding: '1px 7px',
-                    borderRadius: 99,
-                    background: isSelected
-                      ? 'rgba(20, 121, 166, 0.94)'
-                      : 'rgba(24, 15, 10, 0.88)',
-                    border: `1px solid ${isSelected ? '#8cf2ff' : '#c29452'}`,
-                    color: '#fff6e5',
-                    fontSize: 10,
-                    fontWeight: 800,
-                    textShadow: '0 1px 2px #000',
+                    padding: selected ? '2px 8px' : '1px 6px',
+                    borderRadius: 9999,
+                    background: selected ? '#263B32' : 'rgba(32, 37, 33, 0.88)',
+                    border: selected
+                      ? '1px solid #D8BC82'
+                      : '1px solid rgba(174, 184, 172, 0.2)',
+                    color: selected ? '#D8BC82' : unlocked ? '#EDE8DC' : '#AEB8AC',
+                    fontSize: 11,
+                    fontWeight: 500,
+                    whiteSpace: 'nowrap',
                   }}
                 >
-                  {st.id}
+                  {selected ? `${st.id} Atual` : st.id}
                 </span>
-              </motion.button>
-            </div>
-          );
-        })}
-      </div>
+              </button>
+            );
+          })}
 
-      {/* LOWER PATROL CLEARING: Autonomous Patrolling 5-Hero Squad + Corner Illustrated AFK Chest + Bottom Dock */}
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 10,
-          padding: '0 10px 10px',
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        {/* LIVE AUTONOMOUS PATROL STAGE (completely unobstructed!) */}
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: 162,
-            marginBottom: 6,
-            overflow: 'visible',
-          }}
-        >
-          {/* Subtle Patrol Status Chip top-left of clearing */}
+          {/* Live Single-Canvas Phaser 3 Animated Hero Patrol (Preserved!) */}
           <div
             style={{
-              position: 'absolute',
-              left: 2,
-              top: 10,
-              padding: '3px 9px',
-              borderRadius: 8,
-              background: 'rgba(9, 11, 16, 0.84)',
-              border: '1px solid rgba(201, 164, 92, 0.45)',
-              color: '#F1D28A',
-              fontSize: 9.5,
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
+              position: 'relative',
+              width: '100%',
+              height: 112,
+              marginBottom: 4,
               pointerEvents: 'none',
+              zIndex: 14,
             }}
           >
-            {isSkirmish ? (
-              <>
-                <IconSwords size={12} color="#F1D28A" /> Patrulha em combate
-              </>
-            ) : isLootFlying ? (
-              <>
-                <IconMagic size={12} color="#4EA8FF" /> Coletando espólios AFK
-              </>
-            ) : (
-              <>
-                <IconShield size={12} color="#6EE7B7" /> Equipe patrulhando
-              </>
-            )}
+            <CampaignPatrolStage heroIds={activeHeroIds} phase={patrolPhase} />
+          </div>
+        </div>
+
+        {/* Stitch Frosted Stone Next Battle & Formation Sheet */}
+        <section
+          className="stitch-sheet"
+          style={{
+            padding: '14px 16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div style={{ minWidth: 0 }}>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.07em',
+                  color: '#D8BC82',
+                }}
+              >
+                Próximo Confronto · Fase {activeStage.id}
+              </div>
+              <h2
+                className="font-headline"
+                style={{
+                  margin: '2px 0 0',
+                  fontSize: 18,
+                  lineHeight: 1.2,
+                  fontWeight: 600,
+                  color: '#EDE8DC',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {activeStage.name}
+              </h2>
+            </div>
+
+            <div style={{ textAlign: 'right', flexShrink: 0 }}>
+              <div style={{ fontSize: 11, color: '#C9C2B2' }}>Seu Poder</div>
+              <div className="font-mono-num" style={{ fontSize: 13, fontWeight: 600, color: '#D8BC82' }}>
+                {formatNumber(teamPower)}{' '}
+                <span style={{ color: '#AEB8AC', fontWeight: 400 }}>vs</span>{' '}
+                <span style={{ color: '#EDE8DC' }}>{formatNumber(activeStage.recommendedPower)}</span>
+              </div>
+            </div>
           </div>
 
-          {/* Single-Canvas Live Phaser 3 Patrol Stage (Real 14-Bone IK + Spritesheet Heroes & Animated Enemy!) */}
-          <CampaignPatrolStage heroIds={activeHeroIds} phase={patrolPhase} />
-
-          {/* Flying Gold Coins arcing from patrol skirmish straight into the Corner AFK Chest! */}
-          <AnimatePresence>
-            {isLootFlying &&
-              [0, 1, 2].map((coinIdx) => (
-                <motion.span
-                  key={`coin_${coinIdx}`}
-                  initial={{ left: '58%', bottom: 52, scale: 0.6, opacity: 1 }}
-                  animate={{ left: '86%', bottom: 44, scale: [1.1, 0.7], opacity: [1, 1, 0] }}
-                  transition={{
-                    duration: 0.65,
-                    delay: coinIdx * 0.12,
-                    ease: 'easeInOut',
-                  }}
+          {/* Active Party Avatars + Stage Rewards */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              {activeHeroes.slice(0, 3).map((hero, i) => (
+                <img
+                  key={hero.id}
+                  src={hero.assets.portrait}
+                  alt={hero.name}
                   style={{
-                    position: 'absolute',
-                    width: 14,
-                    height: 14,
+                    width: 34,
+                    height: 34,
                     borderRadius: '50%',
-                    background: 'radial-gradient(circle, #fff5c2 0%, #f5b935 65%, #9a6008 100%)',
-                    border: '1.5px solid #fff',
-                    boxShadow: '0 0 12px #ffd86b',
-                    zIndex: 15,
-                    pointerEvents: 'none',
+                    objectFit: 'cover',
+                    border: '2px solid #202521',
+                    marginLeft: i === 0 ? 0 : -8,
                   }}
                 />
               ))}
-          </AnimatePresence>
-
-          {/* ILLUSTRATED 2.5D HD AFK TREASURE CHEST TUCKED NEATLY IN THE BOTTOM-RIGHT CORNER! */}
-          <motion.button
-            type="button"
-            aria-label="Baú das Almas (AFK)"
-            whileTap={{ scale: 0.9 }}
-            onClick={() => setAfkModalOpen(true)}
-            style={{
-              position: 'absolute',
-              right: 2,
-              bottom: 6,
-              zIndex: 14,
-              background: 'transparent',
-              border: 'none',
-              padding: 0,
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-            }}
-          >
-            {/* Warm golden floor aura */}
-            <div
-              className="animate-pulse-aura"
-              style={{
-                position: 'absolute',
-                bottom: 16,
-                width: 82,
-                height: 30,
-                borderRadius: '50%',
-                background:
-                  'radial-gradient(ellipse, rgba(255, 224, 118, 0.85) 0%, rgba(217, 147, 38, 0.25) 60%, transparent 78%)',
-                filter: 'blur(4px)',
-                pointerEvents: 'none',
-              }}
-            />
-
-            <motion.div
-              key={chestPulseTick}
-              initial={chestPulseTick > 0 ? { scale: 1 } : false}
-              animate={
-                chestPulseTick > 0
-                  ? { scale: [1, 1.22, 0.94, 1.06, 1], rotate: [0, -6, 6, 0] }
-                  : { y: [0, -3, 0] }
-              }
-              transition={
-                chestPulseTick > 0
-                  ? { duration: 0.5 }
-                  : { duration: 2.2, repeat: Infinity, ease: 'easeInOut' }
-              }
-              style={{ position: 'relative' }}
-            >
-              <img
-                src={assetUrl('assets/ui/icons/afk_chest.png')}
-                alt="Baú das Almas"
-                style={{
-                  width: 78,
-                  height: 78,
-                  objectFit: 'contain',
-                  filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.75))',
-                  display: 'block',
-                }}
-              />
-              {afkPending.gold > 0 && (
-                <span className="notif-dot" style={{ top: 4, right: 4 }}>
-                  !
+              {activeHeroes.length > 3 && (
+                <span
+                  className="font-mono-num"
+                  style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: '50%',
+                    background: '#2C322E',
+                    border: '2px solid #202521',
+                    marginLeft: -8,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 11.5,
+                    color: '#C9C2B2',
+                  }}
+                >
+                  +{activeHeroes.length - 3}
                 </span>
               )}
-            </motion.div>
+            </div>
 
-            <span
-              style={{
-                marginTop: -6,
-                padding: '2px 8px',
-                borderRadius: 8,
-                background: 'rgba(9, 11, 16, 0.92)',
-                border: '1px solid #C9A45C',
-                color: '#F1D28A',
-                fontSize: 9.5,
-                fontWeight: 800,
-                whiteSpace: 'nowrap',
-                boxShadow: '0 2px 10px rgba(0,0,0,0.7)',
-              }}
-            >
-              {formatAfkDuration(afkPending.cappedMinutes)} · +{formatNumber(afkPending.gold)}
-            </span>
-          </motion.button>
-        </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span
+                className="font-mono-num"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#EDE8DC' }}
+              >
+                <IconCoin size={14} color="#D8BC82" />+{formatNumber(activeStage.firstClearReward.gold)}
+              </span>
+              <span
+                className="font-mono-num"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#EDE8DC' }}
+              >
+                <IconCrystal size={14} color="#7AA8BE" />+{activeStage.firstClearReward.astralCrystals ?? 0}
+              </span>
+            </div>
+          </div>
 
-        {/* Bottom Action Row: Mapa · Mochila · [INÍCIO] · Rápidas */}
-        <div
-          style={{
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 6,
-          }}
-        >
-          <MiniDockBtn
-            icon={<IconCompass size={18} />}
-            label="Mapa"
-            onClick={() => setWorldMapOpen(true)}
-          />
-          <MiniDockBtn
-            icon={<IconBackpack size={18} />}
-            label="Mochila"
-            onClick={() => navigate('inventory')}
-          />
-
-          <FantasyButton
-            variant="gold"
-            size="lg"
-            disabled={!isStageUnlocked(activeStage.id)}
-            onClick={() => openPreBattle(activeStage.id)}
+          {/* Formation + Battle CTA */}
+          <div
             style={{
-              flex: 1,
-              padding: '12px 16px',
-              fontSize: 15,
-              letterSpacing: '0.08em',
+              display: 'grid',
+              gridTemplateColumns: '2fr 3fr',
+              gap: 8,
+              paddingTop: 10,
+              borderTop: '1px solid rgba(174, 184, 172, 0.15)',
             }}
           >
-            <IconSwords size={17} />
-            {isStageUnlocked(activeStage.id) ? 'INÍCIO' : 'BLOQUEADA'}
-          </FantasyButton>
+            <button
+              type="button"
+              onClick={() => {
+                AudioService.playClick();
+                openPreBattle(activeStage.id);
+              }}
+              className="stitch-btn-secondary"
+            >
+              <IconShield size={16} color="#EDE8DC" />
+              <span>Formação</span>
+            </button>
 
-          <MiniDockBtn
-            icon={<IconHourglass size={18} />}
-            label="Rápidas"
-            onClick={() => quickClaimAfk()}
-          />
-        </div>
+            <button
+              type="button"
+              onClick={() => {
+                AudioService.playClick();
+                openPreBattle(activeStage.id);
+              }}
+              className="stitch-btn-primary"
+            >
+              <IconSwords size={16} color="#202521" />
+              <span>Iniciar Batalha</span>
+            </button>
+          </div>
+        </section>
       </div>
 
-      {/* World Map Chapter Switcher Modal */}
+      {/* World Chapter Selector Modal */}
       <AnimatePresence>
         {worldMapOpen && (
           <motion.div
@@ -574,116 +577,85 @@ export function CampaignScreen() {
               position: 'absolute',
               inset: 0,
               zIndex: 60,
-              background: 'rgba(12, 8, 5, 0.8)',
-              backdropFilter: 'blur(5px)',
+              background: 'rgba(12, 16, 13, 0.82)',
+              backdropFilter: 'blur(8px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              padding: 14,
+              padding: 16,
             }}
           >
             <motion.div
-              initial={{ scale: 0.92 }}
-              animate={{ scale: 1 }}
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="fantasy-panel"
-              style={{
-                width: '100%',
-                overflow: 'hidden',
-              }}
+              className="stitch-sheet"
+              style={{ width: '100%', maxWidth: 360, padding: 16 }}
             >
-              <div
-                style={{
-                  padding: '10px 14px',
-                  background: 'linear-gradient(180deg, rgba(17,28,44,0.96) 0%, rgba(9,11,16,0.96) 100%)',
-                  borderBottom: '1px solid rgba(201,164,92,0.48)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  color: '#F1D28A',
-                }}
-              >
-                <span className="font-display" style={{ fontSize: 14.5, fontWeight: 700 }}>
-                  Mapa do Mundo de Elyndra
-                </span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <h3 className="font-headline" style={{ margin: 0, fontSize: 19, color: '#EDE8DC' }}>
+                  Capítulos de Elyndra
+                </h3>
                 <button
                   type="button"
                   onClick={() => setWorldMapOpen(false)}
                   style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 8,
-                    border: '1px solid rgba(201,164,92,0.5)',
-                    background: 'rgba(9,11,16,0.85)',
-                    color: '#F1D28A',
-                    cursor: 'pointer',
-                    display: 'flex',
+                    width: 30,
+                    height: 30,
+                    borderRadius: '50%',
+                    border: '1px solid rgba(174, 184, 172, 0.25)',
+                    background: '#2C322E',
+                    color: '#EDE8DC',
+                    display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    cursor: 'pointer',
                   }}
                 >
                   <IconClose size={14} />
                 </button>
               </div>
-              <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {CAMPAIGN_CHAPTERS.map((ch) => {
-                  const clearedCount = ch.stages.filter((s) => isCleared(s.id)).length;
+                  const active = ch.id === chapterId;
+                  const clearedInChapter = ch.stages.filter((s) => isCleared(s.id)).length;
                   return (
                     <button
                       key={ch.id}
                       type="button"
                       onClick={() => {
+                        AudioService.playClick();
                         setChapterId(ch.id);
-                        selectStage(ch.stages[0].id);
                         setWorldMapOpen(false);
                       }}
                       style={{
-                        position: 'relative',
-                        height: 84,
-                        borderRadius: 13,
-                        overflow: 'hidden',
-                        border:
-                          ch.id === chapter.id
-                            ? '2.5px solid #32c6e6'
-                            : '1.5px solid #8b6024',
-                        cursor: 'pointer',
-                        padding: 10,
-                        textAlign: 'left',
                         display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'flex-end',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: '11px 13px',
+                        borderRadius: 14,
+                        border: active
+                          ? '1px solid #D8BC82'
+                          : '1px solid rgba(174, 184, 172, 0.18)',
+                        background: active ? '#263B32' : '#2C322E',
+                        color: '#EDE8DC',
+                        textAlign: 'left',
+                        cursor: 'pointer',
                       }}
                     >
-                      <img
-                        src={ch.battlefieldBg}
-                        alt={ch.name}
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                        }}
-                      />
-                      <div
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          background:
-                            'linear-gradient(180deg, rgba(14,10,8,0.2) 0%, rgba(14,10,8,0.88) 100%)',
-                        }}
-                      />
-                      <div style={{ position: 'relative', zIndex: 2 }}>
-                        <div
-                          className="font-display"
-                          style={{ fontSize: 13.5, fontWeight: 700, color: '#ffe299' }}
-                        >
-                          {ch.name}
+                      <div>
+                        <div className="font-headline" style={{ fontSize: 15, fontWeight: 600 }}>
+                          Cap. {ch.id} · {ch.name}
                         </div>
-                        <div style={{ fontSize: 11, color: '#e6d3b3' }}>
-                          {ch.regionSubtitle} · {clearedCount}/{ch.stages.length} fases
+                        <div style={{ fontSize: 11.5, color: '#C9C2B2', marginTop: 2 }}>
+                          {ch.regionSubtitle}
                         </div>
                       </div>
+                      <span className="font-mono-num" style={{ fontSize: 12, color: '#D8BC82' }}>
+                        {clearedInChapter}/{ch.stages.length}
+                      </span>
                     </button>
                   );
                 })}
@@ -693,113 +665,5 @@ export function CampaignScreen() {
         )}
       </AnimatePresence>
     </div>
-  );
-}
-
-function FloatingRibbonBtn({
-  icon,
-  label,
-  badge = false,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  badge?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{
-        position: 'relative',
-        background: 'transparent',
-        border: 'none',
-        cursor: 'pointer',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 3,
-        color: '#fff4dc',
-        padding: 0,
-      }}
-    >
-      <div
-        style={{
-          position: 'relative',
-          width: 40,
-          height: 40,
-          borderRadius: 10,
-          background: 'linear-gradient(180deg, rgba(17,28,44,0.95) 0%, rgba(9,11,16,0.96) 100%)',
-          border: '1.5px solid #C9A45C',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: '#F1D28A',
-          boxShadow: '0 4px 14px rgba(0,0,0,0.7)',
-        }}
-      >
-        {icon}
-        {badge && <span className="notif-dot">!</span>}
-      </div>
-      <span
-        style={{
-          fontSize: 10,
-          fontWeight: 800,
-          textShadow: '0 1px 4px #000, 0 0 4px #000',
-        }}
-      >
-        {label}
-      </span>
-    </button>
-  );
-}
-
-function MiniDockBtn({
-  icon,
-  label,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{
-        width: 56,
-        background: 'transparent',
-        border: 'none',
-        cursor: 'pointer',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 2,
-        color: '#fff4dc',
-        padding: 0,
-      }}
-    >
-      <div
-        style={{
-          width: 42,
-          height: 42,
-          borderRadius: 10,
-          background: 'linear-gradient(180deg, rgba(17,28,44,0.95) 0%, rgba(9,11,16,0.96) 100%)',
-          border: '1.5px solid #C9A45C',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: '#F1D28A',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.68)',
-        }}
-      >
-        {icon}
-      </div>
-      <span style={{ fontSize: 9.5, fontWeight: 700, textShadow: '0 1px 3px #000' }}>
-        {label}
-      </span>
-    </button>
   );
 }

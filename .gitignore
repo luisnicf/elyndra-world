@@ -43,3 +43,6 @@ android/capacitor-cordova-android-plugins/
 
 # iOS (not initialized yet)
 ios/
+
+# Local Stitch design reference exports (optimized production assets live in public/assets/ui/redesign/)
+design-reference/

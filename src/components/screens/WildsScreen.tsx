@@ -1,23 +1,34 @@
 import React, { useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { IconStore, IconScroll, IconCompass } from '@/components/ui/ElyndraIcons';
+import { motion } from 'framer-motion';
+import {
+  IconCitadel,
+  IconMagic,
+  IconSwords,
+  IconScroll,
+  IconLock,
+  IconCoin,
+  IconCrystal,
+  IconStore,
+} from '@/components/ui/ElyndraIcons';
 import { QUESTS } from '@/data/quests/quests';
 import { AudioService } from '@/services/AudioService';
 import { useGameStore } from '@/store/useGameStore';
 import { assetUrl } from '@/utils/assets';
-import { AmbientParticlesOverlay } from '@/components/ui/FantasyPrimitives';
 
-interface WildsLandmark {
+interface WildsRegion {
   id: string;
   label: string;
-  subtitle: string;
-  left: string;
-  top: string;
-  width: string;
-  height: string;
-  glowColor: string;
+  code: string;
+  recommendedLevel: string;
+  description: string;
+  goldReward: string;
+  relicReward: string;
+  actionLabel: string;
+  style: React.CSSProperties;
+  icon: React.ReactNode;
   badge?: boolean;
-  onClick: () => void;
+  locked?: boolean;
+  onAction: () => void;
 }
 
 export function WildsScreen() {
@@ -27,408 +38,373 @@ export function WildsScreen() {
   const setQuestsModalOpen = useGameStore((s) => s.setQuestsModalOpen);
   const setShopModalOpen = useGameStore((s) => s.setShopModalOpen);
 
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
-
-  // Smooth interactive 3D tilt matching Cidadela
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
-  const springCfg = { stiffness: 110, damping: 18, mass: 0.8 };
-  const rotateY = useSpring(useTransform(rawX, [-0.5, 0.5], [-6, 6]), springCfg);
-  const rotateX = useSpring(useTransform(rawY, [-0.5, 0.5], [5, -5]), springCfg);
-  const mistShiftX = useSpring(useTransform(rawX, [-0.5, 0.5], [14, -14]), springCfg);
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    rawX.set((e.clientX - rect.left) / rect.width - 0.5);
-    rawY.set((e.clientY - rect.top) / rect.height - 0.5);
-  };
-
-  const handlePointerLeave = () => {
-    rawX.set(0);
-    rawY.set(0);
-    setHoveredId(null);
-  };
+  const [selectedId, setSelectedId] = useState<string>('arena');
 
   const today = new Date().toISOString().slice(0, 10);
   const bountyReady = save.claimedBountiesDate !== today;
   const claimableQuests = QUESTS.filter(
     (q) => !save.claimedQuests.includes(q.id) && q.getProgress(save) >= q.target
   ).length;
+  const completedCount = save.campaign.completedStages.length;
+  const eclipseUnlocked = completedCount >= 4;
 
-  const triggerLandmark = (id: string, action: () => void) => {
-    AudioService.playClick();
-    setActiveId(id);
-    setTimeout(() => {
-      setActiveId(null);
-      action();
-    }, 150);
-  };
-
-  // Coordinates aligned to the 5 painted architectural landmarks on wilds_map.png (900x1600)
-  const landmarks: WildsLandmark[] = [
+  const regions: WildsRegion[] = [
     {
       id: 'tower',
       label: 'Torre dos Ecos',
-      subtitle: 'Desafio 1-4',
-      left: '58%',
-      top: '16.5%',
-      width: '34%',
-      height: '21%',
-      glowColor: '#5eead4',
-      onClick: () => openPreBattle('1-4'),
-    },
-    {
-      id: 'rift',
-      label: 'Fenda de Aethel',
-      subtitle: 'Desafio 2-4',
-      left: '23%',
-      top: '36.5%',
-      width: '36%',
-      height: '22%',
-      glowColor: '#c084fc',
-      onClick: () => openPreBattle('2-4'),
+      code: 'Desafio 1-4',
+      recommendedLevel: 'Nv. 6+',
+      description:
+        'Sentinela antiga nas colinas do norte. Enfrente guardiões ancestrais para conquistar essência e ouro.',
+      goldReward: '+1.200',
+      relicReward: '2× Essência',
+      actionLabel: 'Desafiar Torre',
+      style: { top: '20%', left: '4%' },
+      icon: <IconCitadel size={14} color="#C9C2B2" />,
+      onAction: () => openPreBattle('1-4'),
     },
     {
       id: 'arena',
       label: 'Arena dos Guardiões',
-      subtitle: 'Desafio 2-1',
-      left: '74%',
-      top: '37.5%',
-      width: '38%',
-      height: '21%',
-      glowColor: '#ffe299',
-      onClick: () => openPreBattle('2-1'),
+      code: 'Desafio 2-1',
+      recommendedLevel: 'Nv. 10+',
+      description:
+        'Prove o valor da sua formação nas ruínas de pedra antiga para conquistar insígnias de honra e ouro.',
+      goldReward: '+1.800',
+      relicReward: '3× Relíquia',
+      actionLabel: 'Explorar Região',
+      style: { top: '24%', right: '6%' },
+      icon: <IconSwords size={14} color="#D8BC82" />,
+      onAction: () => openPreBattle('2-1'),
+    },
+    {
+      id: 'rift',
+      label: 'Fenda de Aethel',
+      code: 'Desafio 2-4',
+      recommendedLevel: 'Nv. 14+',
+      description:
+        'Vórtice arcano que pulsa no coração do vale. Derrote anomalias astrais para obter cristais raros.',
+      goldReward: '+2.400',
+      relicReward: '+120 Cristais',
+      actionLabel: 'Entrar na Fenda',
+      style: { top: '48%', left: '10%' },
+      icon: <IconMagic size={14} color="#7AA8BE" />,
+      onAction: () => openPreBattle('2-4'),
     },
     {
       id: 'bounties',
-      label: 'Quadro de Contratos',
-      subtitle: bountyReady ? 'Coletar diária!' : 'Concluído hoje',
-      left: '47%',
-      top: '63%',
-      width: '40%',
-      height: '20%',
-      glowColor: '#4ade80',
+      label: 'Contratos · Diária',
+      code: bountyReady ? 'Disponível Hoje' : 'Concluído Hoje',
+      recommendedLevel: 'Diário',
+      description:
+        'Missões rápidas da vila mercantil de Elyndra. Colete sua recompensa diária de ouro e cristais.',
+      goldReward: '+900',
+      relicReward: '+80 Cristais',
+      actionLabel: bountyReady ? 'Coletar Diária' : 'Já Coletado',
+      style: { bottom: '28%', right: '4%' },
+      icon: <IconScroll size={14} color="#D8BC82" />,
       badge: bountyReady,
-      onClick: () => claimDailyBounty(),
+      onAction: () => claimDailyBounty(),
     },
     {
       id: 'eclipse',
       label: 'Trono do Eclipse',
-      subtitle: 'Chefe 3-4',
-      left: '64%',
-      top: '83.5%',
-      width: '38%',
-      height: '20%',
-      glowColor: '#f87171',
-      onClick: () => openPreBattle('3-4'),
+      code: 'Chefe 3-4',
+      recommendedLevel: 'Nv. 20+',
+      description:
+        'Fortaleza costeira envolta em névoa sombria. Apenas formações lendárias sobrevivem ao seu guardião.',
+      goldReward: '+4.200',
+      relicReward: 'Relíquia Épica',
+      actionLabel: 'Enfrentar Chefe',
+      style: { bottom: '6%', right: '8%' },
+      icon: eclipseUnlocked ? <IconSwords size={14} color="#D8BC82" /> : <IconLock size={14} color="#AEB8AC" />,
+      locked: !eclipseUnlocked,
+      onAction: () => openPreBattle('3-4'),
     },
   ];
 
+  const discoveredCount = eclipseUnlocked ? 5 : 4;
+  const selected = regions.find((r) => r.id === selectedId) ?? regions[1];
+
   return (
     <div
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
       style={{
         position: 'relative',
         flex: 1,
         width: '100%',
         height: '100%',
         overflow: 'hidden',
-        background: '#17232c',
-        perspective: 1100,
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        background: '#181D19',
       }}
     >
-      {/* Top Floating Ribbons */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 8,
-          left: 10,
-          right: 10,
-          zIndex: 30,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          pointerEvents: 'none',
-        }}
-      >
-        <CornerBtn
-          icon={<IconStore size={17} />}
-          label="Vendedores"
-          onClick={() => setShopModalOpen(true)}
+      {/* Stitch Illustrated Cartography Map Background */}
+      <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
+        <motion.img
+          src={assetUrl('assets/ui/redesign/backgrounds/lands_bg.jpg')}
+          alt="Mapa cartográfico das Terras Selvagens"
+          initial={{ scale: 1.03 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 0.9, ease: 'easeOut' }}
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
         />
-        <div className="landmark-pill" style={{ padding: '4px 13px', fontSize: 11.5 }}>
-          <IconCompass size={13} color="#4EA8FF" />
-          Terras Selvagens
-        </div>
-        <CornerBtn
-          icon={<IconScroll size={17} />}
-          label="Missões"
-          badge={claimableQuests > 0}
-          onClick={() => setQuestsModalOpen(true)}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background:
+              'linear-gradient(180deg, rgba(24, 29, 25, 0.84) 0%, rgba(24, 29, 25, 0.14) 32%, rgba(24, 29, 25, 0.22) 64%, rgba(24, 29, 25, 0.94) 100%)',
+          }}
         />
       </div>
 
-      {/* Unified Interactive 3D Adventure Valley Stage */}
-      <motion.div
-        style={{
-          position: 'absolute',
-          inset: -12,
-          rotateX,
-          rotateY,
-          transformStyle: 'preserve-3d',
-        }}
-      >
-        <motion.div
-          animate={{ y: [-3, 4, -3] }}
-          transition={{ duration: 6.2, repeat: Infinity, ease: 'easeInOut' }}
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            transformStyle: 'preserve-3d',
-          }}
-        >
-          {/* Bespoke 3D Isometric Wilds Region Map */}
-          <img
-            src={assetUrl('assets/environments/wilds_map.png')}
-            alt="Terras Selvagens de Elyndra"
-            draggable={false}
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              objectPosition: 'center center',
-              pointerEvents: 'none',
-            }}
-          />
-
-          <AmbientParticlesOverlay count={16} color="#a5f3fc" />
-
-          {/* 5 Integrated Clickable Architectural Landmarks */}
-          {landmarks.map((lm) => {
-            const isHighlighted = hoveredId === lm.id || activeId === lm.id;
-            const isPressed = activeId === lm.id;
-
-            return (
-              <div
-                key={lm.id}
-                style={{
-                  position: 'absolute',
-                  left: lm.left,
-                  top: lm.top,
-                  width: lm.width,
-                  height: lm.height,
-                  transform: 'translate(-50%, -50%)',
-                  zIndex: isHighlighted ? 18 : 10,
-                }}
-              >
-                <motion.button
-                  type="button"
-                  aria-label={lm.label}
-                  onMouseEnter={() => setHoveredId(lm.id)}
-                  onMouseLeave={() => setHoveredId((c) => (c === lm.id ? null : c))}
-                  onClick={() => triggerLandmark(lm.id, lm.onClick)}
-                  animate={
-                    isPressed
-                      ? { scale: 1.07 }
-                      : isHighlighted
-                        ? { scale: 1.035 }
-                        : { scale: 1 }
-                  }
-                  transition={{ duration: 0.16 }}
-                  style={{
-                    position: 'relative',
-                    width: '100%',
-                    height: '100%',
-                    background: 'transparent',
-                    border: 'none',
-                    padding: 0,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'flex-end',
-                    outline: 'none',
-                  }}
-                >
-                  {/* Integrated building glow aura */}
-                  <motion.div
-                    animate={{
-                      opacity: isHighlighted ? 0.78 : [0.16, 0.34, 0.16],
-                      scale: isHighlighted ? 1.08 : [0.96, 1.04, 0.96],
-                    }}
-                    transition={
-                      isHighlighted
-                        ? { duration: 0.18 }
-                        : { duration: 3.1, repeat: Infinity, ease: 'easeInOut' }
-                    }
-                    style={{
-                      position: 'absolute',
-                      inset: '8% 10%',
-                      borderRadius: '50%',
-                      background: `radial-gradient(ellipse at center, ${lm.glowColor}88 0%, ${lm.glowColor}26 48%, transparent 74%)`,
-                      filter: 'blur(6px)',
-                      pointerEvents: 'none',
-                    }}
-                  />
-
-                  {/* Subtle rising elemental motes on the landmark */}
-                  <LandmarkMotes color={lm.glowColor} />
-
-                  {/* Carved wood-and-gold architectural plaque anchored to landmark base */}
-                  <div
-                    style={{
-                      position: 'relative',
-                      marginBottom: -2,
-                      padding: '3px 9px',
-                      borderRadius: 8,
-                      background: isHighlighted
-                        ? 'linear-gradient(180deg, rgba(28, 44, 68, 0.96) 0%, rgba(12, 18, 29, 0.98) 100%)'
-                        : 'linear-gradient(180deg, rgba(17, 28, 44, 0.92) 0%, rgba(9, 11, 16, 0.96) 100%)',
-                      border: isHighlighted
-                        ? `1.5px solid ${lm.glowColor}`
-                        : '1.5px solid rgba(201, 164, 92, 0.8)',
-                      boxShadow: isHighlighted
-                        ? `0 4px 16px rgba(0,0,0,0.75), 0 0 14px ${lm.glowColor}88`
-                        : '0 3px 10px rgba(0,0,0,0.72)',
-                      textAlign: 'center',
-                      transition: 'all 0.16s ease',
-                    }}
-                  >
-                    <div
-                      className="font-display"
-                      style={{
-                        fontSize: 10.5,
-                        fontWeight: 800,
-                        color: '#fff6e0',
-                        whiteSpace: 'nowrap',
-                        textShadow: '0 1px 3px #000',
-                        lineHeight: 1.15,
-                      }}
-                    >
-                      {lm.label}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 9,
-                        fontWeight: 700,
-                        color: lm.badge ? '#86efac' : '#e6cfa3',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {lm.subtitle}
-                    </div>
-                    {lm.badge && <span className="notif-dot">!</span>}
-                  </div>
-                </motion.button>
-              </div>
-            );
-          })}
-        </motion.div>
-
-        {/* Soft Parallax Valley Mist */}
-        <motion.div
-          style={{
-            position: 'absolute',
-            left: '-10%',
-            right: '-10%',
-            bottom: '-2%',
-            height: '13%',
-            x: mistShiftX,
-            background:
-              'radial-gradient(ellipse at 25% 85%, rgba(190,235,245,0.34) 0%, transparent 56%), radial-gradient(ellipse at 80% 90%, rgba(220,245,250,0.28) 0%, transparent 58%)',
-            filter: 'blur(12px)',
-            pointerEvents: 'none',
-            zIndex: 20,
-          }}
-        />
-      </motion.div>
-    </div>
-  );
-}
-
-function LandmarkMotes({ color }: { color: string }) {
-  const pts = [
-    { left: '35%', bottom: '42%', delay: 0.1 },
-    { left: '54%', bottom: '58%', delay: 0.9 },
-    { left: '68%', bottom: '45%', delay: 1.6 },
-  ];
-  return (
-    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-      {pts.map((p, i) => (
-        <motion.span
-          key={i}
-          animate={{ y: [0, -22], opacity: [0, 0.92, 0], scale: [0.5, 1.05, 0.2] }}
-          transition={{ duration: 2.4, delay: p.delay, repeat: Infinity, ease: 'easeOut' }}
-          style={{
-            position: 'absolute',
-            left: p.left,
-            bottom: p.bottom,
-            width: 5,
-            height: 5,
-            borderRadius: '50%',
-            background: color,
-            boxShadow: `0 0 10px ${color}, 0 0 4px #fff`,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
-function CornerBtn({
-  icon,
-  label,
-  badge = false,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  badge?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{
-        pointerEvents: 'auto',
-        background: 'transparent',
-        border: 'none',
-        cursor: 'pointer',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 3,
-        color: '#fff4dc',
-        padding: 0,
-      }}
-    >
+      {/* Main Cartographic View */}
       <div
         style={{
           position: 'relative',
-          width: 40,
-          height: 40,
-          borderRadius: 10,
-          background: 'linear-gradient(180deg, rgba(17,28,44,0.95) 0%, rgba(9,11,16,0.96) 100%)',
-          border: '1.5px solid #C9A45C',
+          zIndex: 10,
+          flex: 1,
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: '#F1D28A',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.68)',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          padding: '14px 16px 14px',
+          minHeight: 0,
         }}
       >
-        {icon}
-        {badge && <span className="notif-dot">!</span>}
+        {/* Header Row */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+          <div>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                color: '#D8BC82',
+                marginBottom: 2,
+              }}
+            >
+              Cartografia de Elyndra
+            </div>
+            <h1
+              className="font-headline"
+              style={{
+                margin: 0,
+                fontSize: 25,
+                lineHeight: 1.15,
+                fontWeight: 700,
+                color: '#EDE8DC',
+                textShadow: '0 2px 14px rgba(0, 0, 0, 0.65)',
+              }}
+            >
+              Terras Selvagens
+            </h1>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            <span
+              className="font-mono-num"
+              style={{
+                padding: '6px 10px',
+                borderRadius: 9999,
+                background: 'rgba(32, 37, 33, 0.86)',
+                backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(174, 184, 172, 0.22)',
+                fontSize: 11.5,
+                color: '#EDE8DC',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {discoveredCount}/5 Descobertas
+            </span>
+
+            <button
+              type="button"
+              aria-label="Loja das Terras"
+              onClick={() => {
+                AudioService.playClick();
+                setShopModalOpen(true);
+              }}
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                background: 'rgba(44, 50, 46, 0.84)',
+                border: '1px solid rgba(174, 184, 172, 0.22)',
+                color: '#EDE8DC',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <IconStore size={15} color="#D8BC82" />
+            </button>
+
+            <button
+              type="button"
+              aria-label="Missões das Terras"
+              onClick={() => {
+                AudioService.playClick();
+                setQuestsModalOpen(true);
+              }}
+              style={{
+                position: 'relative',
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                background: 'rgba(44, 50, 46, 0.84)',
+                border: '1px solid rgba(174, 184, 172, 0.22)',
+                color: '#EDE8DC',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <IconScroll size={15} color="#D8BC82" />
+              {claimableQuests > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: 5,
+                    right: 5,
+                    width: 7,
+                    height: 7,
+                    borderRadius: '50%',
+                    background: '#D8BC82',
+                  }}
+                />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Map Points of Interest */}
+        <div style={{ position: 'relative', flex: 1, minHeight: 220, margin: '8px 0' }}>
+          {regions.map((region) => {
+            const isSelected = selected.id === region.id;
+            return (
+              <button
+                key={region.id}
+                type="button"
+                onClick={() => {
+                  AudioService.playClick();
+                  setSelectedId(region.id);
+                }}
+                className={`stitch-pin ${isSelected ? 'stitch-pin-active' : ''}`}
+                style={{
+                  position: 'absolute',
+                  ...region.style,
+                  opacity: region.locked && !isSelected ? 0.82 : 1,
+                }}
+              >
+                {region.icon}
+                <span>{region.label}</span>
+                {region.badge && (
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: '50%',
+                      background: '#D8BC82',
+                    }}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Selected Region Detail Sheet */}
+        <section
+          className="stitch-sheet"
+          style={{
+            padding: '14px 16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+            <div>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.07em',
+                  color: '#D8BC82',
+                }}
+              >
+                Região Selecionada · {selected.code}
+              </div>
+              <h2
+                className="font-headline"
+                style={{
+                  margin: '2px 0 0',
+                  fontSize: 19,
+                  lineHeight: 1.2,
+                  fontWeight: 600,
+                  color: '#EDE8DC',
+                }}
+              >
+                {selected.label}
+              </h2>
+            </div>
+            <span className="font-mono-num" style={{ fontSize: 12, color: '#C9C2B2', flexShrink: 0 }}>
+              {selected.recommendedLevel}
+            </span>
+          </div>
+
+          <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.48, color: '#C9C2B2' }}>
+            {selected.description}
+          </p>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              paddingTop: 10,
+              borderTop: '1px solid rgba(174, 184, 172, 0.15)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span
+                className="font-mono-num"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#EDE8DC' }}
+              >
+                <IconCoin size={14} color="#D8BC82" />
+                {selected.goldReward}
+              </span>
+              <span
+                className="font-mono-num"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#EDE8DC' }}
+              >
+                <IconCrystal size={14} color="#A98758" />
+                {selected.relicReward}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                AudioService.playClick();
+                selected.onAction();
+              }}
+              disabled={selected.id === 'bounties' && !bountyReady}
+              className="stitch-btn-primary"
+              style={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+            >
+              {selected.actionLabel}
+            </button>
+          </div>
+        </section>
       </div>
-      <span style={{ fontSize: 10, fontWeight: 800, textShadow: '0 1px 4px #000' }}>
-        {label}
-      </span>
-    </button>
+    </div>
   );
 }

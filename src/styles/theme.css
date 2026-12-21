@@ -31,10 +31,28 @@
   --arcane-violet: #9b6bff;
   --arcane-violet-bright: #c4b5fd;
 
+  /* Stitch Organic Fantasy Palette (Primary Redesign Tokens) */
+  --organic-forest: #263b32;
+  --organic-moss: #536b50;
+  --organic-ivory: #ede8dc;
+  --organic-stone: #c9c2b2;
+  --organic-charcoal: #202521;
+  --organic-surface: #181d19;
+  --organic-surface-high: #2c322e;
+  --organic-surface-highest: #364b42;
+  --organic-bronze: #a98758;
+  --organic-gold: #d8bc82;
+  --organic-mist: #aeb8ac;
+  --organic-arcane: #7aa8be;
+  --organic-outline: rgba(174, 184, 172, 0.18);
+  --organic-outline-strong: rgba(174, 184, 172, 0.28);
+
   /* Typography */
   --font-display: 'Cinzel', Georgia, serif;
+  --font-headline: 'Playfair Display', 'Cinzel', Georgia, serif;
   --font-brand: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
-  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Raleway', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'Red Hat Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Radii & Shadows */
   --radius-sm: 8px;
@@ -110,6 +128,128 @@ body,
 .font-brand {
   font-family: var(--font-brand);
   letter-spacing: 0.08em;
+}
+
+.font-headline {
+  font-family: var(--font-headline);
+  letter-spacing: -0.01em;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   STITCH ORGANIC FANTASY PRIMITIVES (Frosted Stone, Pins & Clean Actions)
+   ========================================================================== */
+.stitch-sheet {
+  border-radius: 20px;
+  background: rgba(32, 37, 33, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(174, 184, 172, 0.18);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.stitch-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: rgba(32, 37, 33, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(174, 184, 172, 0.26);
+  color: var(--organic-ivory);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.stitch-pin:hover {
+  transform: scale(1.04);
+}
+
+.stitch-pin:active {
+  transform: scale(0.97);
+}
+
+.stitch-pin-active {
+  background: rgba(38, 59, 50, 0.94);
+  border-color: rgba(216, 188, 130, 0.85);
+  color: var(--organic-gold);
+}
+
+.stitch-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  border: none;
+  background: var(--organic-gold);
+  color: var(--organic-charcoal);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.15s ease;
+}
+
+.stitch-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.stitch-btn-primary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.stitch-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.stitch-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(174, 184, 172, 0.25);
+  background: rgba(44, 50, 46, 0.84);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--organic-ivory);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.15s ease;
+}
+
+.stitch-btn-secondary:hover:not(:disabled) {
+  background: rgba(54, 75, 66, 0.92);
+}
+
+.stitch-btn-secondary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.stitch-btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* ==========================================================================
