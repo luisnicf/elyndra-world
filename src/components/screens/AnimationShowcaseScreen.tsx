@@ -191,7 +191,7 @@ export function AnimationShowcaseScreen() {
                 textOverflow: 'ellipsis',
               }}
             >
-              ELYNDRA WORLD — ANIMATION SHOWCASE
+              Elyndra World — Showcase de Animações
             </div>
             <div style={{ fontSize: 10.5, color: '#8993A5' }}>
               Herói: <strong style={{ color: '#EDE8DC' }}>{activeRig.name} · {activeRig.title}</strong> · 14-Ossos IK · 26 estados

@@ -1,0 +1,106 @@
+====================================================================
+ELYNDRA WORLD — RELATORIO DE ENTREGA
+RECONSTRUCAO PROFUNDA DAS ANIMACOES: FLUIDEZ, 14-OSSOS IK + QUADRO A QUADRO
+====================================================================
+Data: 21/12/2026
+Projeto: ELYNDRA WORLD ("Every soul has a story.")
+Repositorio: https://github.com/luisnicf/elyndra-world
+Branch: main
+Commit final: d681d1e
+
+--------------------------------------------------------------------
+1. DIAGNOSTICO E MUDANCA DE ABORDAGEM
+--------------------------------------------------------------------
+Causas raiz da rigidez anterior ("boneco articulado / zumbi"):
+  1. Bracos e pernas eram pecas unicas rigidas sem articulacao de
+     cotovelos nem joelhos.
+  2. Cabeca, armas e capa moviam-se sincronizadas demais com o tronco,
+     sem inercia nem atraso (overlapping follow-through).
+  3. Falta de animacao desenhada quadro a quadro para poses complexas
+     com escorco, dobras de roupa e rastro integrado.
+
+Solucao arquitetural implementada (Motor Hibrido):
+  - Animacao Quadro a Quadro real (Spritesheet 4x2 desenhado) integrada
+    ao Nyxen (Idle 4 quadros + Attack 1 4 quadros com arco violeta e
+    alinhamento exato na linha de base dos pes).
+  - Reconstrucao de TODOS os 8 herois para 14 Ossos Articulados com
+    segmentacao anatomica de cotovelos e joelhos (64 novas pecas
+    _upper / _lower com sobreposicao suave sem fissuras).
+  - Solver organico dinamico de flexao de joelhos e cotovelos (armas
+    sempre conectadas ao punho dobrado, nunca flutuando).
+  - Cadeia de molas secundarias com atraso real: tronco -> cabeca
+    (headLag) -> arma (weaponLag) -> capa (mola amortecida reagindo a
+    velocidade, gravidade e torcao do tronco).
+  - Showcase atualizado com camera lenta 0.25x e alternancia ao vivo
+    entre "Quadros: ON" e "14-Ossos IK" para comparacao direta.
+
+--------------------------------------------------------------------
+2. NOVOS ASSETS CRIADOS (65 ARQUIVOS PNG TRANSPARENTES)
+--------------------------------------------------------------------
+- Spritesheet quadro a quadro do Nyxen (4x2 = 8 quadros, 1536x768, 887 KB):
+  public/assets/characters/nyxen/sprites/nyxen_idle_attack_sheet.png
+- 64 segmentos anatomicos de cotovelos e joelhos (8 por heroi x 8 herois):
+  public/assets/characters/{auren,nyxen,theryn,sylvara,vaelor,maelis,orlune,eirwen}/rig/
+  * arm_front_upper.png, arm_front_lower.png
+  * arm_back_upper.png,  arm_back_lower.png
+  * leg_front_upper.png, leg_front_lower.png
+  * leg_back_upper.png,  leg_back_lower.png
+
+--------------------------------------------------------------------
+3. ARQUIVOS DE CODIGO CRIADOS / ATUALIZADOS
+--------------------------------------------------------------------
+- scripts/slice-nyxen-spritesheet.mjs (normalizacao de baseline dos pes)
+- scripts/segment-articulated-limbs.mjs (corte anatomico de cotovelos/joelhos)
+- src/game/animation/types.ts (suporte a CharacterSpriteSheetConfig)
+- src/game/animation/SkeletalRig.ts (motor hibrido 14-ossos IK + spritesheet + molas)
+- src/game/animation/rigs/nyxenRig.ts (vinculo do spritesheet 4x2 ao Nyxen)
+- src/game/scenes/ShowcaseScene.ts (preload unificado + modo Quadro a Quadro)
+- src/components/heroes/HeroStageCanvas.tsx (preload e playback hibrido)
+- src/game/scenes/BattleScene.ts & CombatUnitSprite.ts (14-ossos + spritesheet no 5v5)
+- src/components/screens/AnimationShowcaseScreen.tsx (0.25x slow-mo + toggle Quadros/14-Ossos)
+- tests/animation-system.test.ts (validacao dos 64 segmentos e spritesheet do Nyxen)
+
+--------------------------------------------------------------------
+4. TESTES, VALIDACAO VISUAL E BUILD
+--------------------------------------------------------------------
+- Testes unitarios (npm test / Vitest): 13/13 APROVADOS
+- Build de producao (npm run build): SUCESSO (0 erros, 439 modulos)
+- Sincronizacao Android (npx cap sync android): SUCESSO (0.625s)
+- Validacao visual no navegador mobile (412x915):
+  * 0 erros de console / excecoes
+  * 0 falhas de rede (HTTP 200 nos 14-ossos e nyxen_idle_attack_sheet.png)
+  * Nyxen Attack 1 (Quadros: ON em 0.25x): golpe fluido com arco roxo
+    desenhado e postura organica validado visualmente.
+  * Nyxen Run (14-Ossos IK em 0.25x): joelhos e cotovelos dobrando
+    naturalmente sem rigidez de boneco validado visualmente.
+
+--------------------------------------------------------------------
+5. PUBLICACAO: GITHUB PAGES E APK ANDROID
+--------------------------------------------------------------------
+- Commit publicado na main: d681d1e
+- GitHub Pages (verificado ao vivo HTTP 200):
+  * Jogo principal: https://luisnicf.github.io/elyndra-world/
+  * Showcase (8 herois + 0.25x + Quadros/14-Ossos):
+    https://luisnicf.github.io/elyndra-world/#showcase
+  * Workflow Pages: https://github.com/luisnicf/elyndra-world/actions/runs/50808038861 (SUCCESS)
+- APK Android Debug (GitHub Actions):
+  * Workflow Android: https://github.com/luisnicf/elyndra-world/actions/runs/50808039177 (SUCCESS)
+  * Artefato: elyndra-world-debug-apk (elyndra-world-debug.apk)
+  * Tamanho: 54.981.603 bytes (~52,43 MB)
+  * Caminho Gradle: android/app/build/outputs/apk/debug/app-debug.apk
+  * Download: GitHub -> Actions -> Build Android APK -> execucao 50808039177 -> Artifacts
+
+--------------------------------------------------------------------
+6. LIMITACAO TRANSPARENTE E PROXIMA ETAPA
+--------------------------------------------------------------------
+- Limite real encontrado: apos gerar o spritesheet quadro a quadro 4x2
+  do Nyxen (nyxen_idle_attack_sheet.png), a ferramenta de geracao de
+  imagens atingiu temporariamente a cota (HTTP 429 RESOURCE_EXHAUSTED).
+- Como foi tratado: em vez de fingir novos spritesheets, construimos
+  o motor hibrido real (quadro a quadro ativo no Nyxen + 14-Ossos IK
+  com cotovelos/joelhos dobraveis e cadeia de molas ativo em todos os
+  8 herois). Assim que a cota de geracao de imagens renovar, basta
+  adicionar novos spritesheets quadro a quadro para os demais herois,
+  inimigos e chefes diretamente em `rigConfig.spriteSheet` sem mudar
+  uma linha do motor.
+====================================================================

@@ -565,8 +565,8 @@ export class AnimationVfxController {
         const midCurrX = curr.baseX + (curr.x - curr.baseX) * 0.42;
         const midCurrY = curr.baseY + (curr.y - curr.baseY) * 0.42;
 
-        // Outer golden-amber blade ribbon quad
-        this.frontGfx.fillStyle(curr.color, 0.46 * life);
+        // Outer luminous blade crescent ribbon quad
+        this.frontGfx.fillStyle(curr.color, 0.56 * life);
         this.frontGfx.beginPath();
         this.frontGfx.moveTo(prev.x, prev.y);
         this.frontGfx.lineTo(curr.x, curr.y);
@@ -575,10 +575,10 @@ export class AnimationVfxController {
         this.frontGfx.closePath();
         this.frontGfx.fillPath();
 
-        // Bright edge arc line
-        this.frontGfx.lineStyle(5 * life, curr.color, 0.85 * life);
+        // Bright cutting-edge arc line following real blade trajectory
+        this.frontGfx.lineStyle(6 * life, curr.color, 0.92 * life);
         this.frontGfx.lineBetween(prev.x, prev.y, curr.x, curr.y);
-        this.frontGfx.lineStyle(2.2 * life, curr.coreColor, 0.95 * life);
+        this.frontGfx.lineStyle(2.6 * life, curr.coreColor, 0.98 * life);
         this.frontGfx.lineBetween(prev.x, prev.y, curr.x, curr.y);
       }
     }

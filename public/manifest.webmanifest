@@ -1,7 +1,7 @@
 {
-  "name": "ELYNDRA WORLD",
-  "short_name": "Elyndra",
-  "description": "RPG de fantasia 2.5D HD — Every soul has a story.",
+  "name": "Elyndra World",
+  "short_name": "Elyndra World",
+  "description": "RPG de fantasia 2.5D HD — Toda alma tem uma história.",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",

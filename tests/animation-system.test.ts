@@ -114,4 +114,22 @@ describe('Elyndra World — Full 8-Hero Living 2D Skeletal Animation System', ()
     expect(fs.existsSync(sheetPath), 'Missing Nyxen frame-by-frame spritesheet').toBe(true);
     expect(fs.statSync(sheetPath).size).toBeGreaterThan(100000);
   });
+
+  it('verifies Elyndra World rebranding, Portuguese tagline, Android launcher name, and transparent emblem', () => {
+    const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(html).toContain('<title>Elyndra World — Toda alma tem uma história.</title>');
+
+    const stringsXml = fs.readFileSync(
+      path.resolve(process.cwd(), 'android/app/src/main/res/values/strings.xml'),
+      'utf8'
+    );
+    expect(stringsXml).toContain('<string name="app_name">Elyndra World</string>');
+    expect(stringsXml).toContain('<string name="package_name">com.elyndraworld.rpg</string>');
+
+    const emblemPath = path.resolve(
+      process.cwd(),
+      'public/assets/ui/brand/elyndra_emblem_transparent.png'
+    );
+    expect(fs.existsSync(emblemPath)).toBe(true);
+  });
 });

@@ -28,6 +28,8 @@ export function TitleScreen() {
   const [rememberMe, setRememberMe] = useState(true);
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [entering, setEntering] = useState(false);
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [loadMessage, setLoadMessage] = useState('Despertando o Reino de Elyndra...');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,10 +37,24 @@ export function TitleScreen() {
     setPlayerName(cleaned);
     AudioService.playReward();
     setEntering(true);
-    setTimeout(() => {
+    setLoadProgress(18);
+    setLoadMessage('Despertando o Reino de Elyndra...');
+
+    window.setTimeout(() => {
+      setLoadProgress(54);
+      setLoadMessage('Invocando heróis e relíquias...');
+    }, 260);
+    window.setTimeout(() => {
+      setLoadProgress(84);
+      setLoadMessage('Abrindo os Portões de Avalon...');
+    }, 560);
+    window.setTimeout(() => {
+      setLoadProgress(100);
+    }, 820);
+    window.setTimeout(() => {
       setEntering(false);
       navigate('campaign');
-    }, 850);
+    }, 1020);
   };
 
   return (
@@ -116,16 +132,29 @@ export function TitleScreen() {
       >
         <img
           src={assetUrl('assets/ui/brand/elyndra_logo.png')}
-          alt="ELYNDRA WORLD"
+          alt="Elyndra World"
           style={{
-            width: 'min(76%, 270px)',
-            maxHeight: 190,
+            width: 'min(74%, 258px)',
+            maxHeight: 174,
             height: 'auto',
             objectFit: 'contain',
             filter:
               'drop-shadow(0 6px 22px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 18px rgba(78, 168, 255, 0.28))',
           }}
         />
+        <div
+          style={{
+            marginTop: 2,
+            fontSize: 11.5,
+            fontStyle: 'italic',
+            color: '#EDE8DC',
+            letterSpacing: '0.04em',
+            textShadow: '0 2px 10px rgba(0, 0, 0, 0.9)',
+            opacity: 0.92,
+          }}
+        >
+          Toda alma tem uma história.
+        </div>
       </motion.div>
 
       {/* Central Ornamental Obsidian & Antique Gold Login Panel */}
@@ -360,8 +389,8 @@ export function TitleScreen() {
       {/* Themed Realm Entry Loading Transition */}
       <LoadingTransition
         visible={entering}
-        message="Abrindo os Portões de Avalon..."
-        progress={92}
+        message={loadMessage}
+        progress={loadProgress}
       />
     </div>
   );

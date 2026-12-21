@@ -1,0 +1,138 @@
+====================================================================
+ELYNDRA WORLD — RELATORIO DE ENTREGA
+MINIMAL FANTASY CINEMATIC + LIVING CHARACTERS (TODOS OS 8 HEROIS)
+====================================================================
+Data: 21/12/2026
+Projeto: ELYNDRA WORLD ("Every soul has a story.")
+Repositorio: https://github.com/luisnicf/elyndra-world
+Branch: main
+Commit final: 95d5c5d
+
+--------------------------------------------------------------------
+1. RESUMO DA ENTREGA
+--------------------------------------------------------------------
+- Todos os 8 herois originais de ELYNDRA WORLD agora possuem rigs
+  esqueleticos 2D articulados proprios (9 ossos PNG transparentes cada,
+  total de 72 pecas reais) e 26 estados expressivos de animacao por
+  heroi (208 animacoes no total).
+- Login full-bleed corrigido sem regiao preta (login_bg_v2.jpg 9:16
+  de 153 KB + logotipo transparente oficial + safe areas Android).
+- Identidade visual completa integrada: logotipo oficial, icone do
+  app, favicon, PWA manifest e todos os icones Android (mipmap-*).
+- Novo Menu de Herois (HeroDetailScreen) com heroi vivo animado no
+  centro, slots reais de equipamento nas laterais, gestos autonomos
+  e botao "Testar" nas habilidades.
+- Combate 5v5 (BattleScene / CombatUnitSprite) atualizado para rodar
+  os rigs esqueleticos reais ao vivo para todos os 8 herois.
+- Animation Showcase atualizado com seletor dos 8 herois e 26 estados
+  rodando a 60 FPS.
+
+--------------------------------------------------------------------
+2. TODOS OS 8 HEROIS COM RIG PROPRIO E PERSONALIDADE
+--------------------------------------------------------------------
+1. Auren (Guardiao)      - Postura pesada (weight 1.30), espada solar e Escudo da Pedra Solar
+2. Nyxen (Assassino)     - Postura baixa/furtiva (weight 0.70), adagas roxas e arcos sombrios
+3. Theryn (Guerreiro)    - Postura brutal (weight 1.38), montante flamejante e broquel igneo
+4. Sylvara (Patrulheira) - Puxada real de arco elfico, flecha luminosa e salto acrobatico
+5. Vaelor (Arcanista)    - Levitacao serena (float 5.5) + grimorio runico flutuante autonomo
+6. Maelis (Sacerdotisa)  - Presenca fluida (float 4.2) + lotus espiritual flutuante
+7. Orlune (Invocador)    - Levitacao curiosa (float 6.5) + familiar raposa-estelar cosmica
+8. Eirwen (Oraculo)      - Elegancia eterea (float 7.2) + esfera de cristal oracular
+
+--------------------------------------------------------------------
+3. REPERTORIO DE 26 ESTADOS POR HEROI (208 ANIMACOES)
+--------------------------------------------------------------------
+Basicas (7):
+  idle, walk, run, turn, jump, dodge, landing
+
+Combate (11):
+  attack1, attack2, attack3, heavy_attack, block,
+  hit, heavy_hit, knockback, stun, death, victory
+
+Especiais / Magias (4):
+  skill, skill2, ultimate, cast
+
+Expressoes e Personalidade (4):
+  defeat, taunt, interaction, inspection
+
+--------------------------------------------------------------------
+4. EVOLUCOES TECNICAS DO MOTOR DE ANIMACAO
+--------------------------------------------------------------------
+- Fisica secundaria de mola amortecida em capas/veus
+- Respiracao autonoma ritmada por arquetipo e peso corporal
+- Micro-inclinacao de olhar e balanco natural de arma em repouso
+- Orbita autonoma para focos magicos e familiares (Vaelor, Maelis, Orlune, Eirwen)
+- Nova curva elasticOut + blending suave + prioridades + fila de combos
+- Rigs esqueleticos integrados ao vivo na arena 5v5 (BattleScene)
+
+Arquivos principais:
+  - src/game/animation/types.ts
+  - src/game/animation/StateMachine.ts
+  - src/game/animation/SkeletalRig.ts
+  - src/game/animation/AnimationVfxController.ts
+  - src/game/animation/CharacterRegistry.ts
+  - src/game/animation/rigs/aurenRig.ts
+  - src/game/animation/rigs/nyxenRig.ts
+  - src/game/animation/rigs/heroRigsBatch.ts
+  - src/game/animation/rigs/expressiveClips.ts
+  - src/game/entities/CombatUnitSprite.ts
+  - src/game/scenes/BattleScene.ts
+  - src/components/heroes/HeroStageCanvas.tsx
+  - src/components/screens/HeroDetailScreen.tsx
+  - src/components/screens/AnimationShowcaseScreen.tsx
+  - scripts/slice-all-hero-rigs.mjs
+
+--------------------------------------------------------------------
+5. ASSETS CRIADOS (72 OSSOS PNG RGBA + IDENTIDADE VISUAL)
+--------------------------------------------------------------------
+- public/assets/characters/{auren,nyxen,theryn,sylvara,vaelor,maelis,orlune,eirwen}/rig/
+  (9 pecas transparentes por heroi = 72 arquivos PNG verificados)
+- public/assets/ui/backgrounds/login_bg_v2.jpg (900x1600, 153 KB)
+- public/assets/ui/brand/elyndra_logo.png & elyndra_icon.png
+- public/favicon.png, favicon-32x32.png, apple-touch-icon.png
+- public/manifest.webmanifest + public/icons/icon-{192,512}.png
+- android/app/src/main/res/mipmap-{mdpi..xxxhdpi}/ic_launcher*.png
+
+--------------------------------------------------------------------
+6. TESTES, BUILD E VALIDACAO
+--------------------------------------------------------------------
+- Testes unitarios (npm test / Vitest): 12/12 APROVADOS
+  (valida todos os 8 herois, 72 PNGs em disco, 208 estados, perfis e combos)
+- Build de producao (npm run build): SUCESSO (0 erros, 439 modulos)
+- Sincronizacao Android (npx cap sync android): SUCESSO (0.54s)
+- Validacao visual em navegador mobile (412x915):
+  * 0 erros de console / excecoes
+  * 0 falhas de rede (HTTP 200)
+  * Login full-bleed validado sem caixa preta
+  * Menu de Herois e Showcase dos 8 herois rodando a 60 FPS
+
+--------------------------------------------------------------------
+7. COMMITS, GITHUB PAGES E APK ANDROID
+--------------------------------------------------------------------
+Commits da etapa na branch main:
+  - b7ff0b4: Login full-bleed, logotipo oficial e icones Android/PWA
+  - 7fa9328: Rig do Nyxen (18 estados), VFX roxos e HeroStageCanvas
+  - 38be9e5: Novo Menu de Herois com Nyxen animado e slots reais
+  - f663ddd: Otimizacao de login_bg_v2.jpg (153 KB)
+  - 95d5c5d: Rigs de todos os 8 herois (26 estados), Combate 5v5 vivo e Showcase 8 herois
+
+GitHub Pages (HTTP 200 verificado ao vivo):
+  - Jogo principal: https://luisnicf.github.io/elyndra-world/
+  - Animation Showcase (8 herois): https://luisnicf.github.io/elyndra-world/#showcase
+  - Workflow Pages: https://github.com/luisnicf/elyndra-world/actions/runs/50802174201 (SUCCESS)
+
+APK Android Debug (GitHub Actions):
+  - Workflow Android: https://github.com/luisnicf/elyndra-world/actions/runs/50802174280 (SUCCESS)
+  - Artefato: elyndra-world-debug-apk (elyndra-world-debug.apk)
+  - Tamanho: 51.507.225 bytes (~49,12 MB)
+  - Caminho Gradle: android/app/build/outputs/apk/debug/app-debug.apk
+  - Como baixar: GitHub -> Actions -> Build Android APK -> execucao 50802174280 -> Artifacts
+
+--------------------------------------------------------------------
+8. PENDENCIAS / PROXIMOS PASSOS OPCIONAIS
+--------------------------------------------------------------------
+- Nenhuma pendencia bloqueante.
+- Inimigos comuns e chefe (Acolito do Vazio, Espreitador, Sentinela,
+  Cavaleiro do Eclipse) permanecem com animacao 2.5D funcional e estao
+  preparados no CharacterRegistry para receber rigs esqueleticos futuros.
+====================================================================

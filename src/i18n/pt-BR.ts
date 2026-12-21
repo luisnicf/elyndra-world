@@ -1,7 +1,7 @@
 export const ptBR = {
   brand: {
-    title: 'ELYNDRA WORLD',
-    tagline: 'Every soul has a story.',
+    title: 'Elyndra World',
+    tagline: 'Toda alma tem uma história.',
     subtitle: 'Crônicas das Almas Ancestrais',
     tapToEnter: 'Toque para Adentrar Elyndra',
   },

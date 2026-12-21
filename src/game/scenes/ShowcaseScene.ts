@@ -76,6 +76,7 @@ export class ShowcaseScene extends Phaser.Scene {
   private showBones = false;
   private lastEventLabel: string | null = null;
   private snapshotAccum = 0;
+  private hitStopTimer = 0;
 
   // Keyboard bindings
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -280,7 +281,13 @@ export class ShowcaseScene extends Phaser.Scene {
 
   public update(_time: number, deltaMs: number): void {
     if (!this.rig || !this.sm || !this.vfx) return;
-    const dtSec = Math.min(0.05, deltaMs / 1000);
+    const rawDt = Math.min(0.05, deltaMs / 1000);
+    if (this.hitStopTimer > 0) {
+      this.hitStopTimer = Math.max(0, this.hitStopTimer - rawDt);
+      this.vfx.update(rawDt * 0.35, this.rig);
+      return;
+    }
+    const dtSec = rawDt;
 
     // 1. Poll keyboard actions
     this.pollKeyboardActions();
@@ -420,6 +427,10 @@ export class ShowcaseScene extends Phaser.Scene {
     if (event.type === 'turn_flip') {
       this.rig.setFacing(this.rig.getFacing() === 1 ? -1 : 1);
       return;
+    }
+
+    if (event.type === 'impact' || event.type === 'heavy_slam') {
+      this.hitStopTimer = event.type === 'heavy_slam' ? 0.065 : 0.038;
     }
 
     this.vfx.handleEvent(event, this.rig);

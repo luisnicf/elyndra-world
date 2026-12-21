@@ -373,18 +373,26 @@ export class SkeletalRig implements VfxRigAnchorProvider {
     this.weaponLagVel += weaponAccel * clampedDt;
     this.weaponLagDeg += this.weaponLagVel * clampedDt;
 
-    // Autonomous organic micro-life
-    const breathWave = Math.sin(nowSec * Math.PI * 2 * breathRate);
+    // Autonomous organic multi-frequency micro-life (non-repetitive breathing, weight shift & glances)
+    const breathWave =
+      Math.sin(nowSec * Math.PI * 2 * breathRate) * 0.68 +
+      Math.sin(nowSec * Math.PI * 2 * breathRate * 0.43 + 1.4) * 0.32;
+    const weightShiftX =
+      currentState === 'idle'
+        ? Math.sin(nowSec * 0.85) * (2.6 / Math.max(0.7, weight))
+        : 0;
     const floatWave = floatAmp > 0 ? Math.sin(nowSec * 2.15) * floatAmp : 0;
-    const headMicroTilt = Math.sin(nowSec * 1.15) * 2.0 * breathAmp;
-    const weaponMicroSway = Math.sin(nowSec * 2.2 + 0.8) * weaponSway;
+    const headMicroTilt =
+      (Math.sin(nowSec * 1.05) * 1.8 + Math.sin(nowSec * 0.37 + 2.1) * 1.6) * breathAmp;
+    const weaponMicroSway =
+      (Math.sin(nowSec * 2.1 + 0.8) * 0.7 + Math.sin(nowSec * 0.92) * 0.3) * weaponSway;
     const focusOrbitY = profile?.floatingFocus ? Math.sin(nowSec * 3.1) * 7 : 0;
     const focusOrbitX = profile?.floatingFocus ? Math.cos(nowSec * 1.9) * 4 : 0;
 
-    // Root transform
+    // Root transform (adds subtle organic weight shift in idle & vertical drive bounce in run)
     const rootPose = pose.root;
     this.computed.set('root', {
-      x: rootPose.x,
+      x: rootPose.x + weightShiftX,
       y: rootPose.y + floatWave,
       rotRad: rootPose.rot * DEG_TO_RAD,
       sx: rootPose.sx,
@@ -482,21 +490,38 @@ export class SkeletalRig implements VfxRigAnchorProvider {
 
       if (limbPair) {
         const localRotDeg = pose[id].rot;
-        // Organic dynamic elbow & knee bend!
+        // Organic dynamic elbow & knee biomechanics!
         let jointBendDeg = 0;
         if (limbPair.isArm) {
-          // Natural athletic elbow flexion (-16..-58 deg forward bend) so arms never hang like zombie sticks
-          const baseElbow = currentState === 'idle' ? -22 - breathWave * 4 : -26;
-          const swingFlex = localRotDeg < -40 ? -18 : localRotDeg > 30 ? -32 : -8;
-          jointBendDeg = Phaser.Math.Clamp(baseElbow + swingFlex, -68, -8);
+          // Expressive athletic elbow flexion: coiled on anticipation/run, snaps straighter through strike peak!
+          const isRunning = currentState === 'run';
+          const isAttacking =
+            currentState === 'attack1' ||
+            currentState === 'attack2' ||
+            currentState === 'attack3' ||
+            currentState === 'heavy_attack' ||
+            currentState === 'skill';
+          const baseElbow = isRunning
+            ? -44
+            : isAttacking
+              ? -18
+              : currentState === 'idle'
+                ? -24 - breathWave * 5
+                : -28;
+          const swingFlex = localRotDeg < -65 ? -10 : localRotDeg > 35 ? -36 : -10;
+          jointBendDeg = Phaser.Math.Clamp(baseElbow + swingFlex, -76, -6);
         } else {
-          // Natural knee flexion (+10..+64 deg backward bend) on crouch, stride lift & airborne tuck!
-          const strideLift = Math.max(0, -localRotDeg) * 0.62;
-          const idleKnee = floatAmp > 0 ? 12 : 10 + breathWave * 2;
+          // Grounded stride-phase knee biomechanics:
+          // Forward-swinging leg bends deeply at knee (passing phase), rear push-off leg extends cleanly!
+          const isRunning = currentState === 'run';
+          const isWalking = currentState === 'walk';
+          const forwardSwingLift = Math.max(0, -localRotDeg) * (isRunning ? 0.92 : isWalking ? 0.68 : 0.62);
+          const rearPushBend = Math.max(0, localRotDeg) * (isRunning ? 0.42 : 0.14);
+          const idleKnee = floatAmp > 0 ? 12 : 12 + breathWave * 2.5;
           jointBendDeg = Phaser.Math.Clamp(
-            idleKnee + crouchNorm * 36 + airborneNorm * 34 + strideLift,
-            6,
-            68
+            idleKnee + crouchNorm * 40 + airborneNorm * 38 + forwardSwingLift + rearPushBend,
+            8,
+            78
           );
         }
 
