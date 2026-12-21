@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Swords,
-  Gift,
   Hourglass,
   Map as MapIcon,
   Backpack,
@@ -23,13 +22,15 @@ import { assetUrl } from '@/utils/assets';
 import { formatNumber } from '@/utils/stats';
 import { AmbientParticlesOverlay, FantasyButton } from '@/components/ui/FantasyPrimitives';
 
-// Winding stage node coordinates on the vertical illustrated Campaign Map
+// Aligned along the real winding cobblestone road on campaign_map.png (climbing to the lighthouse!)
 const NODE_POSITIONS: { left: string; top: string }[] = [
-  { left: '58%', top: '53%' }, // Stage X-1
-  { left: '36%', top: '42%' }, // Stage X-2
-  { left: '62%', top: '31%' }, // Stage X-3
-  { left: '46%', top: '18%' }, // Stage X-4 (Boss)
+  { left: '66%', top: '53%' }, // Stage X-1 (lower bridge bend)
+  { left: '38%', top: '43%' }, // Stage X-2 (emerald mid bend)
+  { left: '35%', top: '29%' }, // Stage X-3 (upper waterfall bend)
+  { left: '50%', top: '16%' }, // Stage X-4 (Boss Lighthouse Sanctuary)
 ];
+
+type PatrolPhase = 'march_right' | 'skirmish' | 'loot_fly' | 'march_left';
 
 export function CampaignScreen() {
   const save = useGameStore((s) => s.save);
@@ -45,12 +46,41 @@ export function CampaignScreen() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [worldMapOpen, setWorldMapOpen] = useState(false);
 
-  const activeStage = STAGE_MAP[selectedStageId] ?? STAGE_MAP[save.campaign.highestStageId] ?? ALL_STAGES[0];
+  // Autonomous live AFK hero patrol & roaming skirmish state machine
+  const [patrolPhase, setPatrolPhase] = useState<PatrolPhase>('march_right');
+  const [chestPulseTick, setChestPulseTick] = useState(0);
+
+  const activeStage =
+    STAGE_MAP[selectedStageId] ?? STAGE_MAP[save.campaign.highestStageId] ?? ALL_STAGES[0];
   const [chapterId, setChapterId] = useState(activeStage.chapterId);
 
   useEffect(() => {
     const id = setInterval(() => setNowMs(Date.now()), 15_000);
     return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    const timeline: { phase: PatrolPhase; ms: number }[] = [
+      { phase: 'march_right', ms: 2600 },
+      { phase: 'skirmish', ms: 1650 },
+      { phase: 'loot_fly', ms: 1150 },
+      { phase: 'march_left', ms: 2400 },
+    ];
+    let idx = 0;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const advance = () => {
+      const current = timeline[idx];
+      setPatrolPhase(current.phase);
+      if (current.phase === 'loot_fly') {
+        setTimeout(() => setChestPulseTick((n) => n + 1), 520);
+      }
+      idx = (idx + 1) % timeline.length;
+      timer = setTimeout(advance, current.ms);
+    };
+
+    advance();
+    return () => clearTimeout(timer);
   }, []);
 
   const chapter =
@@ -80,6 +110,20 @@ export function CampaignScreen() {
     (q) => !save.claimedQuests.includes(q.id) && q.getProgress(save) >= q.target
   ).length;
 
+  const isMarching = patrolPhase === 'march_right' || patrolPhase === 'march_left';
+  const facingLeft = patrolPhase === 'march_left';
+  const isSkirmish = patrolPhase === 'skirmish';
+  const isLootFlying = patrolPhase === 'loot_fly';
+
+  const squadOffsetX =
+    patrolPhase === 'march_right'
+      ? 24
+      : patrolPhase === 'skirmish'
+        ? 30
+        : patrolPhase === 'loot_fly'
+          ? 16
+          : -18;
+
   return (
     <div
       style={{
@@ -93,7 +137,7 @@ export function CampaignScreen() {
         justifyContent: 'space-between',
       }}
     >
-      {/* Full-bleed Painted Campaign World Map */}
+      {/* Bespoke 3D/2.5D Illustrated Campaign Overworld Map */}
       <motion.img
         key={chapter.id}
         src={
@@ -102,9 +146,9 @@ export function CampaignScreen() {
             : chapter.battlefieldBg
         }
         alt={chapter.name}
-        initial={{ scale: 1.06, opacity: 0.7 }}
-        animate={{ scale: 1.02, opacity: 1 }}
-        transition={{ duration: 0.6 }}
+        initial={{ scale: 1.05, opacity: 0.75 }}
+        animate={{ scale: 1.01, opacity: 1 }}
+        transition={{ duration: 0.55 }}
         style={{
           position: 'absolute',
           inset: 0,
@@ -115,32 +159,32 @@ export function CampaignScreen() {
         }}
       />
 
-      {/* Atmospheric vignette */}
+      {/* Light vignette only at extreme top/bottom so the sunlit island & patrol clearing shine! */}
       <div
         style={{
           position: 'absolute',
           inset: 0,
           background:
-            'linear-gradient(180deg, rgba(16,12,10,0.52) 0%, rgba(16,12,10,0.12) 45%, rgba(14,10,8,0.88) 100%)',
+            'linear-gradient(180deg, rgba(16,14,12,0.42) 0%, rgba(16,14,12,0.02) 32%, rgba(16,14,12,0.05) 68%, rgba(16,11,8,0.82) 100%)',
           zIndex: 1,
         }}
       />
 
-      <AmbientParticlesOverlay count={16} color="#ffe299" />
+      <AmbientParticlesOverlay count={14} color="#fff2c2" />
 
       {/* Top Floating Ribbons: Vendedores (left) · Chapter Banner (center) · Missões (right) */}
       <div
         style={{
           position: 'relative',
-          zIndex: 10,
-          padding: '10px 10px 0',
+          zIndex: 12,
+          padding: '8px 10px 0',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'flex-start',
         }}
       >
         <FloatingRibbonBtn
-          icon={<Store size={19} />}
+          icon={<Store size={18} />}
           label="Vendedores"
           onClick={() => setShopModalOpen(true)}
         />
@@ -148,20 +192,27 @@ export function CampaignScreen() {
         <div
           className="landmark-pill"
           style={{
-            padding: '5px 12px',
+            padding: '4px 12px',
             flexDirection: 'column',
             gap: 1,
             textAlign: 'center',
           }}
         >
           <span style={{ fontSize: 11, color: '#ffe299' }}>{chapter.name}</span>
-          <span style={{ fontSize: 9.5, fontFamily: 'var(--font-body)', color: '#e6d3b3', fontWeight: 500 }}>
+          <span
+            style={{
+              fontSize: 9.5,
+              fontFamily: 'var(--font-body)',
+              color: '#e6d3b3',
+              fontWeight: 500,
+            }}
+          >
             Fase {activeStage.id} · {activeStage.name}
           </span>
         </div>
 
         <FloatingRibbonBtn
-          icon={<ScrollText size={19} />}
+          icon={<ScrollText size={18} />}
           label="Missões"
           badge={claimableQuests > 0}
           onClick={() => setQuestsModalOpen(true)}
@@ -169,20 +220,19 @@ export function CampaignScreen() {
       </div>
 
       {/* Interactive Winding Stage Path on the Map */}
-      <div style={{ position: 'absolute', inset: 0, zIndex: 5, pointerEvents: 'none' }}>
-        {/* Dotted Golden Path connecting the 4 nodes */}
+      <div style={{ position: 'absolute', inset: 0, zIndex: 6, pointerEvents: 'none' }}>
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
         >
           <path
-            d="M 58 53 Q 42 49 36 42 T 62 31 T 46 18"
+            d="M 66 53 Q 48 50 38 43 T 35 29 T 50 16"
             fill="none"
-            stroke="#ffe299"
-            strokeWidth="0.7"
-            strokeDasharray="1.6 1.6"
-            opacity="0.85"
+            stroke="#ffe699"
+            strokeWidth="0.75"
+            strokeDasharray="1.8 1.6"
+            opacity="0.9"
           />
         </svg>
 
@@ -193,109 +243,116 @@ export function CampaignScreen() {
           const isSelected = activeStage.id === st.id;
 
           return (
-            <motion.button
+            <div
               key={st.id}
-              type="button"
-              whileTap={{ scale: 0.9 }}
-              onClick={() => {
-                selectStage(st.id);
-                if (unlocked) {
-                  AudioService.playClick();
-                }
-              }}
               style={{
                 position: 'absolute',
                 left: pos.left,
                 top: pos.top,
                 transform: 'translate(-50%, -50%)',
                 pointerEvents: 'auto',
-                background: 'transparent',
-                border: 'none',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 3,
               }}
             >
-              {/* Active pulsing avatar medallion on selected stage */}
-              {isSelected ? (
-                <motion.div
-                  animate={{ y: [0, -5, 0] }}
-                  transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-                  style={{
-                    width: 46,
-                    height: 46,
-                    borderRadius: '50%',
-                    border: '2.5px solid #8cf2ff',
-                    boxShadow: '0 0 18px rgba(140, 242, 255, 0.85), 0 4px 12px rgba(0,0,0,0.7)',
-                    overflow: 'hidden',
-                    background: '#22182e',
-                  }}
-                >
-                  <img
-                    src={activeHeroes[0]?.assets.portrait ?? assetUrl('assets/characters/auren/portrait.png')}
-                    alt="Fase Atual"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                </motion.div>
-              ) : (
-                <div
-                  style={{
-                    width: st.isBossStage ? 38 : 32,
-                    height: st.isBossStage ? 38 : 32,
-                    borderRadius: '50%',
-                    border: `2px solid ${
-                      cleared ? '#6ee7b7' : unlocked ? '#ffe299' : '#857767'
-                    }`,
-                    background: cleared
-                      ? 'radial-gradient(circle, #219968 0%, #0e4a31 100%)'
-                      : st.isBossStage
-                        ? 'radial-gradient(circle, #b91c1c 0%, #450a0a 100%)'
-                        : unlocked
-                          ? 'radial-gradient(circle, #7e46b8 0%, #341757 100%)'
-                          : 'rgba(32, 24, 20, 0.88)',
-                    color: '#fff6e5',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.65)',
-                  }}
-                >
-                  {!unlocked ? (
-                    <Lock size={13} />
-                  ) : cleared ? (
-                    <Check size={15} strokeWidth={3} />
-                  ) : st.isBossStage ? (
-                    <Crown size={16} color="#ffe299" />
-                  ) : (
-                    <Swords size={14} />
-                  )}
-                </div>
-              )}
-
-              <span
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.9 }}
+                onClick={() => {
+                  selectStage(st.id);
+                  if (unlocked) AudioService.playClick();
+                }}
                 style={{
-                  padding: '2px 7px',
-                  borderRadius: 99,
-                  background: isSelected
-                    ? 'rgba(20, 121, 166, 0.94)'
-                    : 'rgba(24, 15, 10, 0.86)',
-                  border: `1px solid ${isSelected ? '#8cf2ff' : '#c29452'}`,
-                  color: '#fff6e5',
-                  fontSize: 10.5,
-                  fontWeight: 800,
-                  textShadow: '0 1px 2px #000',
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 2,
+                  padding: 0,
                 }}
               >
-                {st.id}
-              </span>
-            </motion.button>
+                {isSelected ? (
+                  <motion.div
+                    animate={{ y: [0, -5, 0] }}
+                    transition={{ duration: 1.7, repeat: Infinity, ease: 'easeInOut' }}
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: '50%',
+                      border: '2.5px solid #8cf2ff',
+                      boxShadow:
+                        '0 0 18px rgba(140, 242, 255, 0.9), 0 4px 12px rgba(0,0,0,0.7)',
+                      overflow: 'hidden',
+                      background: '#22182e',
+                    }}
+                  >
+                    <img
+                      src={
+                        activeHeroes[0]?.assets.portrait ??
+                        assetUrl('assets/characters/auren/portrait.png')
+                      }
+                      alt="Fase Atual"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  </motion.div>
+                ) : (
+                  <div
+                    style={{
+                      width: st.isBossStage ? 36 : 30,
+                      height: st.isBossStage ? 36 : 30,
+                      borderRadius: '50%',
+                      border: `2px solid ${
+                        cleared ? '#6ee7b7' : unlocked ? '#ffe299' : '#857767'
+                      }`,
+                      background: cleared
+                        ? 'radial-gradient(circle, #219968 0%, #0e4a31 100%)'
+                        : st.isBossStage
+                          ? 'radial-gradient(circle, #b91c1c 0%, #450a0a 100%)'
+                          : unlocked
+                            ? 'radial-gradient(circle, #7e46b8 0%, #341757 100%)'
+                            : 'rgba(32, 24, 20, 0.88)',
+                      color: '#fff6e5',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.65)',
+                    }}
+                  >
+                    {!unlocked ? (
+                      <Lock size={12} />
+                    ) : cleared ? (
+                      <Check size={14} strokeWidth={3} />
+                    ) : st.isBossStage ? (
+                      <Crown size={15} color="#ffe299" />
+                    ) : (
+                      <Swords size={13} />
+                    )}
+                  </div>
+                )}
+
+                <span
+                  style={{
+                    padding: '1px 7px',
+                    borderRadius: 99,
+                    background: isSelected
+                      ? 'rgba(20, 121, 166, 0.94)'
+                      : 'rgba(24, 15, 10, 0.88)',
+                    border: `1px solid ${isSelected ? '#8cf2ff' : '#c29452'}`,
+                    color: '#fff6e5',
+                    fontSize: 10,
+                    fontWeight: 800,
+                    textShadow: '0 1px 2px #000',
+                  }}
+                >
+                  {st.id}
+                </span>
+              </motion.button>
+            </div>
           );
         })}
       </div>
 
-      {/* Bottom Live 5-Hero Camp + Glowing AFK Gold Chest + Crystal "Início" Action Bar */}
+      {/* LOWER PATROL CLEARING: Autonomous Patrolling 5-Hero Squad + Corner Illustrated AFK Chest + Bottom Dock */}
       <div
         style={{
           position: 'relative',
@@ -303,130 +360,286 @@ export function CampaignScreen() {
           padding: '0 10px 10px',
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
         }}
       >
-        {/* Live 5-Hero Squad Gathering + Glowing AFK Treasure Chest */}
+        {/* LIVE AUTONOMOUS PATROL STAGE (completely unobstructed!) */}
         <div
           style={{
             position: 'relative',
             width: '100%',
-            height: 158,
-            display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'center',
-            marginBottom: 8,
+            height: 162,
+            marginBottom: 6,
+            overflow: 'visible',
           }}
         >
-          {/* 5 active heroes standing & breathing around camp */}
+          {/* Subtle Patrol Status Chip top-left of clearing */}
           <div
             style={{
               position: 'absolute',
-              bottom: 22,
-              left: 8,
-              right: 8,
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'flex-end',
-              gap: -8,
+              left: 2,
+              top: 10,
+              padding: '2px 8px',
+              borderRadius: 99,
+              background: 'rgba(24, 15, 10, 0.72)',
+              border: '1px solid rgba(224, 182, 92, 0.45)',
+              color: '#ffe6a8',
+              fontSize: 9.5,
+              fontWeight: 700,
               pointerEvents: 'none',
             }}
           >
-            {activeHeroes.map((h, i) => (
-              <motion.img
-                key={h.id}
-                src={h.assets.combat}
-                alt={h.name}
-                animate={{
-                  y: [0, i % 2 === 0 ? -7 : -5, 0],
-                  rotate: [i % 2 === 0 ? -1.5 : 1.5, i % 2 === 0 ? 1.5 : -1.5, i % 2 === 0 ? -1.5 : 1.5],
-                }}
-                transition={{
-                  duration: 2.1 + i * 0.25,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                }}
-                style={{
-                  height: i === 2 ? 124 : 110,
-                  width: 'auto',
-                  marginLeft: i === 0 ? 0 : -18,
-                  filter: 'drop-shadow(0 8px 14px rgba(0,0,0,0.8))',
-                  zIndex: i === 2 ? 4 : 3 - Math.abs(i - 2),
-                }}
-              />
-            ))}
+            {isSkirmish
+              ? '⚔ Patrulha em combate...'
+              : isLootFlying
+                ? '✨ Coletando espólios AFK!'
+                : '🛡 Equipe patrulhando'}
           </div>
 
-          {/* Interactive Glowing Golden AFK Chest sitting on coin glow */}
+          {/* Autonomous Marching 5-Hero Squad */}
+          <motion.div
+            animate={{ x: squadOffsetX }}
+            transition={{ duration: isMarching ? 2.3 : 0.45, ease: 'easeInOut' }}
+            style={{
+              position: 'absolute',
+              left: 14,
+              bottom: 18,
+              display: 'flex',
+              alignItems: 'flex-end',
+              pointerEvents: 'none',
+            }}
+          >
+            {activeHeroes.map((h, i) => {
+              const isFront = i < 2;
+              return (
+                <div
+                  key={h.id}
+                  style={{
+                    position: 'relative',
+                    marginLeft: i === 0 ? 0 : -14,
+                    marginBottom: isFront ? 0 : 12 + (i % 2) * 8,
+                    zIndex: isFront ? 6 : 3,
+                  }}
+                >
+                  {/* Ground shadow */}
+                  <div
+                    style={{
+                      position: 'absolute',
+                      bottom: 2,
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                      width: 38,
+                      height: 10,
+                      borderRadius: '50%',
+                      background: 'rgba(10, 8, 6, 0.48)',
+                      filter: 'blur(2px)',
+                    }}
+                  />
+                  <motion.img
+                    src={h.assets.combat}
+                    alt={h.name}
+                    animate={
+                      isSkirmish
+                        ? {
+                            x: isFront ? [0, 26, 0] : [0, 6, 0],
+                            y: [0, -10, 0],
+                            rotate: isFront ? [0, 12, 0] : [0, -5, 0],
+                            scaleX: 1,
+                          }
+                        : {
+                            y: [0, -7, 0, -5, 0],
+                            rotate: facingLeft ? [-2, -6, -2] : [2, 6, 2],
+                            scaleX: facingLeft ? -1 : 1,
+                          }
+                    }
+                    transition={
+                      isSkirmish
+                        ? {
+                            duration: 0.55,
+                            delay: i * 0.08,
+                            repeat: 2,
+                            ease: 'easeOut',
+                          }
+                        : {
+                            duration: 0.72 + i * 0.06,
+                            repeat: Infinity,
+                            ease: 'easeInOut',
+                          }
+                    }
+                    style={{
+                      height: isFront ? 84 : 74,
+                      width: 'auto',
+                      objectFit: 'contain',
+                      filter: 'drop-shadow(0 5px 8px rgba(0,0,0,0.68))',
+                      display: 'block',
+                    }}
+                  />
+                </div>
+              );
+            })}
+          </motion.div>
+
+          {/* Roaming Patrol Monster Encounter (appears during skirmish and bursts into coins!) */}
+          <AnimatePresence>
+            {isSkirmish && (
+              <motion.div
+                key="patrol_enemy"
+                initial={{ opacity: 0, x: 42, scale: 0.75 }}
+                animate={{ opacity: 1, x: [0, -12, 6, -8, 0], scale: 1 }}
+                exit={{ opacity: 0, scale: 0.4, y: -16 }}
+                transition={{ duration: 0.45 }}
+                style={{
+                  position: 'absolute',
+                  right: 92,
+                  bottom: 22,
+                  zIndex: 7,
+                  pointerEvents: 'none',
+                }}
+              >
+                <img
+                  src={assetUrl('assets/enemies/thorn_stalker.png')}
+                  alt="Fera da Patrulha"
+                  style={{
+                    height: 76,
+                    width: 'auto',
+                    filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.75))',
+                  }}
+                />
+                {/* Combat spark slash burst on roaming monster */}
+                <motion.div
+                  animate={{ scale: [0.5, 1.4, 0.6], opacity: [0.95, 0.2, 0.95] }}
+                  transition={{ duration: 0.45, repeat: Infinity }}
+                  style={{
+                    position: 'absolute',
+                    left: 8,
+                    top: 12,
+                    width: 44,
+                    height: 44,
+                    borderRadius: '50%',
+                    background:
+                      'radial-gradient(circle, rgba(255,240,170,0.95) 0%, rgba(140,242,255,0.5) 48%, transparent 72%)',
+                  }}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Flying Gold Coins arcing from patrol skirmish straight into the Corner AFK Chest! */}
+          <AnimatePresence>
+            {isLootFlying &&
+              [0, 1, 2].map((coinIdx) => (
+                <motion.span
+                  key={`coin_${coinIdx}`}
+                  initial={{ left: '58%', bottom: 52, scale: 0.6, opacity: 1 }}
+                  animate={{ left: '86%', bottom: 44, scale: [1.1, 0.7], opacity: [1, 1, 0] }}
+                  transition={{
+                    duration: 0.65,
+                    delay: coinIdx * 0.12,
+                    ease: 'easeInOut',
+                  }}
+                  style={{
+                    position: 'absolute',
+                    width: 14,
+                    height: 14,
+                    borderRadius: '50%',
+                    background: 'radial-gradient(circle, #fff5c2 0%, #f5b935 65%, #9a6008 100%)',
+                    border: '1.5px solid #fff',
+                    boxShadow: '0 0 12px #ffd86b',
+                    zIndex: 15,
+                    pointerEvents: 'none',
+                  }}
+                />
+              ))}
+          </AnimatePresence>
+
+          {/* ILLUSTRATED 2.5D HD AFK TREASURE CHEST TUCKED NEATLY IN THE BOTTOM-RIGHT CORNER! */}
           <motion.button
             type="button"
-            whileTap={{ scale: 0.92 }}
+            aria-label="Baú das Almas (AFK)"
+            whileTap={{ scale: 0.9 }}
             onClick={() => setAfkModalOpen(true)}
             style={{
-              position: 'relative',
-              zIndex: 8,
+              position: 'absolute',
+              right: 2,
+              bottom: 6,
+              zIndex: 14,
               background: 'transparent',
               border: 'none',
+              padding: 0,
               cursor: 'pointer',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              padding: 0,
             }}
           >
+            {/* Warm golden floor aura */}
             <div
               className="animate-pulse-aura"
               style={{
                 position: 'absolute',
-                bottom: 2,
-                width: 150,
-                height: 36,
+                bottom: 16,
+                width: 82,
+                height: 30,
                 borderRadius: '50%',
                 background:
-                  'radial-gradient(ellipse, rgba(255, 220, 102, 0.85) 0%, rgba(217, 147, 38, 0.35) 55%, transparent 75%)',
-                filter: 'blur(3px)',
+                  'radial-gradient(ellipse, rgba(255, 224, 118, 0.85) 0%, rgba(217, 147, 38, 0.25) 60%, transparent 78%)',
+                filter: 'blur(4px)',
+                pointerEvents: 'none',
               }}
             />
+
             <motion.div
-              animate={{ scale: [1, 1.07, 1], rotate: [0, -2.5, 2.5, 0] }}
-              transition={{ duration: 2.1, repeat: Infinity }}
-              style={{
-                position: 'relative',
-                width: 64,
-                height: 50,
-                borderRadius: 14,
-                background:
-                  'linear-gradient(180deg, #ffe799 0%, #dfa032 55%, #8f5710 100%)',
-                border: '2.5px solid #fff3c4',
-                boxShadow:
-                  '0 6px 18px rgba(0,0,0,0.75), 0 0 24px rgba(255, 224, 118, 0.7)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#472503',
-              }}
+              key={chestPulseTick}
+              initial={chestPulseTick > 0 ? { scale: 1 } : false}
+              animate={
+                chestPulseTick > 0
+                  ? { scale: [1, 1.22, 0.94, 1.06, 1], rotate: [0, -6, 6, 0] }
+                  : { y: [0, -3, 0] }
+              }
+              transition={
+                chestPulseTick > 0
+                  ? { duration: 0.5 }
+                  : { duration: 2.2, repeat: Infinity, ease: 'easeInOut' }
+              }
+              style={{ position: 'relative' }}
             >
-              <Gift size={28} strokeWidth={2.2} />
-              {afkPending.gold > 0 && <span className="notif-dot">!</span>}
+              <img
+                src={assetUrl('assets/ui/icons/afk_chest.png')}
+                alt="Baú das Almas"
+                style={{
+                  width: 78,
+                  height: 78,
+                  objectFit: 'contain',
+                  filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.75))',
+                  display: 'block',
+                }}
+              />
+              {afkPending.gold > 0 && (
+                <span className="notif-dot" style={{ top: 4, right: 4 }}>
+                  !
+                </span>
+              )}
             </motion.div>
+
             <span
               style={{
-                marginTop: 3,
-                padding: '2px 9px',
+                marginTop: -6,
+                padding: '2px 7px',
                 borderRadius: 99,
-                background: 'rgba(24, 15, 10, 0.9)',
+                background: 'rgba(26, 16, 10, 0.92)',
                 border: '1px solid #e0b65c',
                 color: '#ffe299',
-                fontSize: 10,
+                fontSize: 9.5,
                 fontWeight: 800,
+                whiteSpace: 'nowrap',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.65)',
               }}
             >
-              Baú AFK · {formatAfkDuration(afkPending.cappedMinutes)} (+{formatNumber(afkPending.gold)})
+              {formatAfkDuration(afkPending.cappedMinutes)} · +{formatNumber(afkPending.gold)}
             </span>
           </motion.button>
         </div>
 
-        {/* Bottom Iconic Action Row: Mapa do Mundo · Mochila · [INÍCIO] · Recompensas Rápidas */}
+        {/* Bottom Iconic Action Row: Mapa · Mochila · [INÍCIO] · Rápidas */}
         <div
           style={{
             width: '100%',
@@ -585,7 +798,10 @@ export function CampaignScreen() {
                         }}
                       />
                       <div style={{ position: 'relative', zIndex: 2 }}>
-                        <div className="font-display" style={{ fontSize: 13.5, fontWeight: 700, color: '#ffe299' }}>
+                        <div
+                          className="font-display"
+                          style={{ fontSize: 13.5, fontWeight: 700, color: '#ffe299' }}
+                        >
                           {ch.name}
                         </div>
                         <div style={{ fontSize: 11, color: '#e6d3b3' }}>
@@ -635,8 +851,8 @@ function FloatingRibbonBtn({
       <div
         style={{
           position: 'relative',
-          width: 42,
-          height: 42,
+          width: 40,
+          height: 40,
           borderRadius: 12,
           background: 'linear-gradient(180deg, #5e3e27 0%, #2f1e13 100%)',
           border: '2px solid #e0b65c',
@@ -644,7 +860,7 @@ function FloatingRibbonBtn({
           alignItems: 'center',
           justifyContent: 'center',
           color: '#ffe299',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.65)',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.6)',
         }}
       >
         {icon}
@@ -653,7 +869,7 @@ function FloatingRibbonBtn({
       <span
         style={{
           fontSize: 10,
-          fontWeight: 700,
+          fontWeight: 800,
           textShadow: '0 1px 4px #000, 0 0 4px #000',
         }}
       >
@@ -705,13 +921,7 @@ function MiniDockBtn({
       >
         {icon}
       </div>
-      <span
-        style={{
-          fontSize: 9.5,
-          fontWeight: 700,
-          textShadow: '0 1px 3px #000',
-        }}
-      >
+      <span style={{ fontSize: 9.5, fontWeight: 700, textShadow: '0 1px 3px #000' }}>
         {label}
       </span>
     </button>

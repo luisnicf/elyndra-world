@@ -13,7 +13,9 @@ Todos os caminhos listados abaixo apontam para arquivos reais presentes em `publ
 | Campo de Batalha Cap. 2 | `public/assets/environments/battlefields/sunken_ruins_bg.png` | PNG | 1280×720 | Arena Ruínas de Aethel | Produzido (Original) |
 | Campo de Batalha Cap. 3 | `public/assets/environments/battlefields/astral_citadel_bg.png` | PNG | 1280×720 | Arena Cidadela Astral | Produzido (Original) |
 | Fundo do Altar de Invocação | `public/assets/ui/backgrounds/summon_altar.png` | PNG | 900×1400 | Tela de Invocação | Produzido (Gradação Astral) |
-| Fundo do Mapa de Campanha | `public/assets/ui/backgrounds/campaign_map.png` | PNG | 900×1400 | Tela de Campanha | Produzido (Gradação Atlas) |
+| Mapa da Campanha (Overworld) | `public/assets/ui/backgrounds/campaign_map.png` | PNG | 900×1600 | Mapa 3D/2.5D da Campanha com clareira de patrulha | Produzido (Original) |
+| Mapa 3D — Terras Selvagens | `public/assets/environments/wilds_map.png` | PNG | 900×1600 | Mapa interativo 3D com 5 marcos integrados | Produzido (Original) |
+| Baú das Almas (AFK) | `public/assets/ui/icons/afk_chest.png` | PNG (RGBA) | 280×280 | Ícone ilustrado transparente do Baú AFK | Produzido (Original) |
 
 ---
 

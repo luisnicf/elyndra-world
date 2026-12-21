@@ -1,17 +1,24 @@
-import { motion } from 'framer-motion';
-import {
-  Crown,
-  Swords,
-  ScrollText,
-  Store,
-  Sparkles,
-  Compass,
-  Award,
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { Store, ScrollText, Compass } from 'lucide-react';
 import { QUESTS } from '@/data/quests/quests';
+import { AudioService } from '@/services/AudioService';
 import { useGameStore } from '@/store/useGameStore';
 import { assetUrl } from '@/utils/assets';
 import { AmbientParticlesOverlay } from '@/components/ui/FantasyPrimitives';
+
+interface WildsLandmark {
+  id: string;
+  label: string;
+  subtitle: string;
+  left: string;
+  top: string;
+  width: string;
+  height: string;
+  glowColor: string;
+  badge?: boolean;
+  onClick: () => void;
+}
 
 export function WildsScreen() {
   const save = useGameStore((s) => s.save);
@@ -20,194 +27,356 @@ export function WildsScreen() {
   const setQuestsModalOpen = useGameStore((s) => s.setQuestsModalOpen);
   const setShopModalOpen = useGameStore((s) => s.setShopModalOpen);
 
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  // Smooth interactive 3D tilt matching Cidadela
+  const rawX = useMotionValue(0);
+  const rawY = useMotionValue(0);
+  const springCfg = { stiffness: 110, damping: 18, mass: 0.8 };
+  const rotateY = useSpring(useTransform(rawX, [-0.5, 0.5], [-6, 6]), springCfg);
+  const rotateX = useSpring(useTransform(rawY, [-0.5, 0.5], [5, -5]), springCfg);
+  const mistShiftX = useSpring(useTransform(rawX, [-0.5, 0.5], [14, -14]), springCfg);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    rawX.set((e.clientX - rect.left) / rect.width - 0.5);
+    rawY.set((e.clientY - rect.top) / rect.height - 0.5);
+  };
+
+  const handlePointerLeave = () => {
+    rawX.set(0);
+    rawY.set(0);
+    setHoveredId(null);
+  };
+
   const today = new Date().toISOString().slice(0, 10);
   const bountyReady = save.claimedBountiesDate !== today;
   const claimableQuests = QUESTS.filter(
     (q) => !save.claimedQuests.includes(q.id) && q.getProgress(save) >= q.target
   ).length;
 
+  const triggerLandmark = (id: string, action: () => void) => {
+    AudioService.playClick();
+    setActiveId(id);
+    setTimeout(() => {
+      setActiveId(null);
+      action();
+    }, 150);
+  };
+
+  // Coordinates aligned to the 5 painted architectural landmarks on wilds_map.png (900x1600)
+  const landmarks: WildsLandmark[] = [
+    {
+      id: 'tower',
+      label: 'Torre dos Ecos',
+      subtitle: 'Desafio 1-4',
+      left: '58%',
+      top: '16.5%',
+      width: '34%',
+      height: '21%',
+      glowColor: '#5eead4',
+      onClick: () => openPreBattle('1-4'),
+    },
+    {
+      id: 'rift',
+      label: 'Fenda de Aethel',
+      subtitle: 'Desafio 2-4',
+      left: '23%',
+      top: '36.5%',
+      width: '36%',
+      height: '22%',
+      glowColor: '#c084fc',
+      onClick: () => openPreBattle('2-4'),
+    },
+    {
+      id: 'arena',
+      label: 'Arena dos Guardiões',
+      subtitle: 'Desafio 2-1',
+      left: '74%',
+      top: '37.5%',
+      width: '38%',
+      height: '21%',
+      glowColor: '#ffe299',
+      onClick: () => openPreBattle('2-1'),
+    },
+    {
+      id: 'bounties',
+      label: 'Quadro de Contratos',
+      subtitle: bountyReady ? 'Coletar diária!' : 'Concluído hoje',
+      left: '47%',
+      top: '63%',
+      width: '40%',
+      height: '20%',
+      glowColor: '#4ade80',
+      badge: bountyReady,
+      onClick: () => claimDailyBounty(),
+    },
+    {
+      id: 'eclipse',
+      label: 'Trono do Eclipse',
+      subtitle: 'Chefe 3-4',
+      left: '64%',
+      top: '83.5%',
+      width: '38%',
+      height: '20%',
+      glowColor: '#f87171',
+      onClick: () => openPreBattle('3-4'),
+    },
+  ];
+
   return (
     <div
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
       style={{
         position: 'relative',
         flex: 1,
         width: '100%',
         height: '100%',
         overflow: 'hidden',
+        background: '#17232c',
+        perspective: 1100,
       }}
     >
-      {/* Full-bleed Painted Wilds Panorama */}
-      <motion.img
-        src={assetUrl('assets/ui/backgrounds/title_screen.png')}
-        alt="Terras Selvagens de Elyndra"
-        animate={{ scale: [1.04, 1.08, 1.04] }}
-        transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          zIndex: 0,
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background:
-            'linear-gradient(180deg, rgba(14,18,28,0.52) 0%, rgba(12,16,26,0.22) 50%, rgba(12,10,8,0.72) 100%)',
-          zIndex: 1,
-        }}
-      />
-      <AmbientParticlesOverlay count={18} color="#8cf2ff" />
-
       {/* Top Floating Ribbons */}
       <div
         style={{
-          position: 'relative',
-          zIndex: 10,
-          padding: '10px 10px 0',
+          position: 'absolute',
+          top: 8,
+          left: 10,
+          right: 10,
+          zIndex: 30,
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'flex-start',
+          pointerEvents: 'none',
         }}
       >
         <CornerBtn
-          icon={<Store size={18} />}
+          icon={<Store size={17} />}
           label="Vendedores"
           onClick={() => setShopModalOpen(true)}
         />
-        <div className="landmark-pill">
+        <div className="landmark-pill" style={{ padding: '4px 13px', fontSize: 11.5 }}>
           <Compass size={13} color="#8cf2ff" />
           Terras Selvagens
         </div>
         <CornerBtn
-          icon={<ScrollText size={18} />}
+          icon={<ScrollText size={17} />}
           label="Missões"
           badge={claimableQuests > 0}
           onClick={() => setQuestsModalOpen(true)}
         />
       </div>
 
-      {/* Playable Landmarks (Screenshot #4 style!) */}
-      <WildLandmark
-        left="52%"
-        top="24%"
-        icon={<Crown size={18} color="#ffe299" />}
-        label="Torre dos Ecos (Chefe)"
-        subtitle="Desafio 1-4"
-        onClick={() => openPreBattle('1-4')}
-      />
+      {/* Unified Interactive 3D Adventure Valley Stage */}
+      <motion.div
+        style={{
+          position: 'absolute',
+          inset: -12,
+          rotateX,
+          rotateY,
+          transformStyle: 'preserve-3d',
+        }}
+      >
+        <motion.div
+          animate={{ y: [-3, 4, -3] }}
+          transition={{ duration: 6.2, repeat: Infinity, ease: 'easeInOut' }}
+          style={{
+            position: 'relative',
+            width: '100%',
+            height: '100%',
+            transformStyle: 'preserve-3d',
+          }}
+        >
+          {/* Bespoke 3D Isometric Wilds Region Map */}
+          <img
+            src={assetUrl('assets/environments/wilds_map.png')}
+            alt="Terras Selvagens de Elyndra"
+            draggable={false}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              objectPosition: 'center center',
+              pointerEvents: 'none',
+            }}
+          />
 
-      <WildLandmark
-        left="25%"
-        top="44%"
-        icon={<Sparkles size={18} color="#c084fc" />}
-        label="Fenda de Aethel"
-        subtitle="Desafio 2-4"
-        onClick={() => openPreBattle('2-4')}
-      />
+          <AmbientParticlesOverlay count={16} color="#a5f3fc" />
 
-      <WildLandmark
-        left="71%"
-        top="48%"
-        icon={<Swords size={18} color="#8cf2ff" />}
-        label="Arena dos Guardiões"
-        subtitle="Desafio 2-1"
-        onClick={() => openPreBattle('2-1')}
-      />
+          {/* 5 Integrated Clickable Architectural Landmarks */}
+          {landmarks.map((lm) => {
+            const isHighlighted = hoveredId === lm.id || activeId === lm.id;
+            const isPressed = activeId === lm.id;
 
-      <WildLandmark
-        left="50%"
-        top="69%"
-        icon={<Award size={18} color="#4ade80" />}
-        label="Quadro de Contratos"
-        subtitle={bountyReady ? 'Coletar diária!' : 'Concluído hoje'}
-        badge={bountyReady}
-        onClick={() => claimDailyBounty()}
-      />
+            return (
+              <div
+                key={lm.id}
+                style={{
+                  position: 'absolute',
+                  left: lm.left,
+                  top: lm.top,
+                  width: lm.width,
+                  height: lm.height,
+                  transform: 'translate(-50%, -50%)',
+                  zIndex: isHighlighted ? 18 : 10,
+                }}
+              >
+                <motion.button
+                  type="button"
+                  aria-label={lm.label}
+                  onMouseEnter={() => setHoveredId(lm.id)}
+                  onMouseLeave={() => setHoveredId((c) => (c === lm.id ? null : c))}
+                  onClick={() => triggerLandmark(lm.id, lm.onClick)}
+                  animate={
+                    isPressed
+                      ? { scale: 1.07 }
+                      : isHighlighted
+                        ? { scale: 1.035 }
+                        : { scale: 1 }
+                  }
+                  transition={{ duration: 0.16 }}
+                  style={{
+                    position: 'relative',
+                    width: '100%',
+                    height: '100%',
+                    background: 'transparent',
+                    border: 'none',
+                    padding: 0,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    outline: 'none',
+                  }}
+                >
+                  {/* Integrated building glow aura */}
+                  <motion.div
+                    animate={{
+                      opacity: isHighlighted ? 0.78 : [0.16, 0.34, 0.16],
+                      scale: isHighlighted ? 1.08 : [0.96, 1.04, 0.96],
+                    }}
+                    transition={
+                      isHighlighted
+                        ? { duration: 0.18 }
+                        : { duration: 3.1, repeat: Infinity, ease: 'easeInOut' }
+                    }
+                    style={{
+                      position: 'absolute',
+                      inset: '8% 10%',
+                      borderRadius: '50%',
+                      background: `radial-gradient(ellipse at center, ${lm.glowColor}88 0%, ${lm.glowColor}26 48%, transparent 74%)`,
+                      filter: 'blur(6px)',
+                      pointerEvents: 'none',
+                    }}
+                  />
 
-      <WildLandmark
-        left="50%"
-        top="86%"
-        icon={<Crown size={18} color="#fca5a5" />}
-        label="Trono do Eclipse"
-        subtitle="Chefe Final 3-4"
-        onClick={() => openPreBattle('3-4')}
-      />
+                  {/* Subtle rising elemental motes on the landmark */}
+                  <LandmarkMotes color={lm.glowColor} />
+
+                  {/* Carved wood-and-gold architectural plaque anchored to landmark base */}
+                  <div
+                    style={{
+                      position: 'relative',
+                      marginBottom: -2,
+                      padding: '3px 9px',
+                      borderRadius: 8,
+                      background: isHighlighted
+                        ? 'linear-gradient(180deg, rgba(112, 74, 34, 0.96) 0%, rgba(56, 35, 18, 0.98) 100%)'
+                        : 'linear-gradient(180deg, rgba(44, 29, 19, 0.9) 0%, rgba(22, 14, 9, 0.94) 100%)',
+                      border: isHighlighted
+                        ? `1.5px solid ${lm.glowColor}`
+                        : '1.5px solid rgba(224, 182, 92, 0.8)',
+                      boxShadow: isHighlighted
+                        ? `0 4px 16px rgba(0,0,0,0.75), 0 0 14px ${lm.glowColor}88`
+                        : '0 3px 10px rgba(0,0,0,0.72)',
+                      textAlign: 'center',
+                      transition: 'all 0.16s ease',
+                    }}
+                  >
+                    <div
+                      className="font-display"
+                      style={{
+                        fontSize: 10.5,
+                        fontWeight: 800,
+                        color: '#fff6e0',
+                        whiteSpace: 'nowrap',
+                        textShadow: '0 1px 3px #000',
+                        lineHeight: 1.15,
+                      }}
+                    >
+                      {lm.label}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 9,
+                        fontWeight: 700,
+                        color: lm.badge ? '#86efac' : '#e6cfa3',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {lm.subtitle}
+                    </div>
+                    {lm.badge && <span className="notif-dot">!</span>}
+                  </div>
+                </motion.button>
+              </div>
+            );
+          })}
+        </motion.div>
+
+        {/* Soft Parallax Valley Mist */}
+        <motion.div
+          style={{
+            position: 'absolute',
+            left: '-10%',
+            right: '-10%',
+            bottom: '-2%',
+            height: '13%',
+            x: mistShiftX,
+            background:
+              'radial-gradient(ellipse at 25% 85%, rgba(190,235,245,0.34) 0%, transparent 56%), radial-gradient(ellipse at 80% 90%, rgba(220,245,250,0.28) 0%, transparent 58%)',
+            filter: 'blur(12px)',
+            pointerEvents: 'none',
+            zIndex: 20,
+          }}
+        />
+      </motion.div>
     </div>
   );
 }
 
-function WildLandmark({
-  left,
-  top,
-  icon,
-  label,
-  subtitle,
-  badge = false,
-  onClick,
-}: {
-  left: string;
-  top: string;
-  icon: React.ReactNode;
-  label: string;
-  subtitle: string;
-  badge?: boolean;
-  onClick: () => void;
-}) {
+function LandmarkMotes({ color }: { color: string }) {
+  const pts = [
+    { left: '35%', bottom: '42%', delay: 0.1 },
+    { left: '54%', bottom: '58%', delay: 0.9 },
+    { left: '68%', bottom: '45%', delay: 1.6 },
+  ];
   return (
-    <motion.button
-      type="button"
-      whileTap={{ scale: 0.92 }}
-      animate={{ y: [0, -5, 0] }}
-      transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
-      onClick={onClick}
-      style={{
-        position: 'absolute',
-        left,
-        top,
-        transform: 'translate(-50%, -50%)',
-        zIndex: 8,
-        background: 'transparent',
-        border: 'none',
-        cursor: 'pointer',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 3,
-      }}
-    >
-      <div
-        style={{
-          position: 'relative',
-          width: 48,
-          height: 48,
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, #5e3e27 0%, #24160d 100%)',
-          border: '2px solid #ffe299',
-          boxShadow: '0 6px 18px rgba(0,0,0,0.75), 0 0 20px rgba(140,242,255,0.3)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {icon}
-        {badge && <span className="notif-dot">!</span>}
-      </div>
-      <span className="landmark-pill">{label}</span>
-      <span
-        style={{
-          fontSize: 9.5,
-          fontWeight: 700,
-          color: '#ffe8b2',
-          textShadow: '0 1px 4px #000',
-        }}
-      >
-        {subtitle}
-      </span>
-    </motion.button>
+    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+      {pts.map((p, i) => (
+        <motion.span
+          key={i}
+          animate={{ y: [0, -22], opacity: [0, 0.92, 0], scale: [0.5, 1.05, 0.2] }}
+          transition={{ duration: 2.4, delay: p.delay, repeat: Infinity, ease: 'easeOut' }}
+          style={{
+            position: 'absolute',
+            left: p.left,
+            bottom: p.bottom,
+            width: 5,
+            height: 5,
+            borderRadius: '50%',
+            background: color,
+            boxShadow: `0 0 10px ${color}, 0 0 4px #fff`,
+          }}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -227,6 +396,7 @@ function CornerBtn({
       type="button"
       onClick={onClick}
       style={{
+        pointerEvents: 'auto',
         background: 'transparent',
         border: 'none',
         cursor: 'pointer',
@@ -256,7 +426,7 @@ function CornerBtn({
         {icon}
         {badge && <span className="notif-dot">!</span>}
       </div>
-      <span style={{ fontSize: 10, fontWeight: 700, textShadow: '0 1px 4px #000' }}>
+      <span style={{ fontSize: 10, fontWeight: 800, textShadow: '0 1px 4px #000' }}>
         {label}
       </span>
     </button>
