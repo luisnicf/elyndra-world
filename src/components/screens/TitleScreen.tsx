@@ -48,19 +48,23 @@ export function TitleScreen() {
         flex: 1,
         width: '100%',
         height: '100%',
+        minHeight: '100%',
         overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        padding: '18px 20px 14px',
+        paddingTop: 'calc(18px + env(safe-area-inset-top, 0px))',
+        paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
+        paddingLeft: 20,
+        paddingRight: 20,
         background: '#090B10',
       }}
     >
-      {/* Official Atmospheric Castle & Pine Forest Twilight Backdrop */}
+      {/* Official Full-Bleed 9:16 Atmospheric Castle & Pine Forest Twilight Backdrop */}
       <motion.img
         src={assetUrl('assets/ui/backgrounds/login_bg.png')}
-        alt="ELYNDRA WORLD"
-        initial={{ scale: 1.05 }}
+        alt=""
+        initial={{ scale: 1.04 }}
         animate={{ scale: 1.0 }}
         transition={{ duration: 2.2, ease: 'easeOut' }}
         style={{
@@ -69,8 +73,20 @@ export function TitleScreen() {
           width: '100%',
           height: '100%',
           objectFit: 'cover',
-          objectPosition: 'center top',
+          objectPosition: 'center center',
           zIndex: 0,
+        }}
+      />
+
+      {/* Soft cinematic atmospheric vignette (preserves full scenic pines & castle with zero black box) */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background:
+            'linear-gradient(180deg, rgba(9, 11, 16, 0.42) 0%, rgba(9, 11, 16, 0.14) 36%, rgba(9, 11, 16, 0.34) 72%, rgba(9, 11, 16, 0.72) 100%)',
+          pointerEvents: 'none',
+          zIndex: 1,
         }}
       />
 
@@ -82,8 +98,35 @@ export function TitleScreen() {
         <OrnamentalCorners color="rgba(201, 164, 92, 0.55)" size={26} />
       </div>
 
-      {/* Top Spacing (leaves official chiseled ELYNDRA WORLD emblem crystal clear at top of login_bg!) */}
-      <div style={{ position: 'relative', zIndex: 5, height: '27%', minHeight: 150 }} />
+      {/* Official Transparent Chiseled Gold ELYNDRA WORLD Emblem */}
+      <motion.div
+        initial={{ opacity: 0, y: -12, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.65, ease: 'easeOut' }}
+        style={{
+          position: 'relative',
+          zIndex: 8,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingTop: 6,
+          flexShrink: 0,
+        }}
+      >
+        <img
+          src={assetUrl('assets/ui/brand/elyndra_logo.png')}
+          alt="ELYNDRA WORLD"
+          style={{
+            width: 'min(76%, 270px)',
+            maxHeight: 190,
+            height: 'auto',
+            objectFit: 'contain',
+            filter:
+              'drop-shadow(0 6px 22px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 18px rgba(78, 168, 255, 0.28))',
+          }}
+        />
+      </motion.div>
 
       {/* Central Ornamental Obsidian & Antique Gold Login Panel */}
       <motion.div
@@ -306,7 +349,7 @@ export function TitleScreen() {
           }}
         >
           <IconSwords size={13} color="#F1D28A" />
-          ANIMATION SHOWCASE · PILOTO AUREN
+          ANIMATION SHOWCASE · AUREN & NYXEN
         </button>
 
         <div style={{ fontSize: 10.5, color: '#8993A5', letterSpacing: '0.04em' }}>

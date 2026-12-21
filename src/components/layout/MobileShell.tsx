@@ -61,7 +61,7 @@ export function MobileShell({
             style={{
               position: 'relative',
               zIndex: 35,
-              padding: '8px 10px',
+              padding: 'calc(8px + env(safe-area-inset-top, 0px)) 10px 8px',
               background:
                 'linear-gradient(180deg, rgba(17, 28, 44, 0.96) 0%, rgba(9, 11, 16, 0.98) 100%)',
               borderBottom: '1.5px solid rgba(201, 164, 92, 0.58)',
@@ -194,7 +194,7 @@ export function MobileShell({
               background:
                 'linear-gradient(180deg, rgba(17, 28, 44, 0.96) 0%, rgba(9, 11, 16, 0.99) 100%)',
               borderTop: '1.5px solid rgba(201, 164, 92, 0.58)',
-              padding: '4px 5px 7px',
+              padding: '4px 5px calc(7px + env(safe-area-inset-bottom, 0px))',
               boxShadow: '0 -6px 20px rgba(0, 0, 0, 0.72)',
             }}
           >

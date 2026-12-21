@@ -1,0 +1,170 @@
+====================================================================
+ELYNDRA WORLD — RELATORIO DE ENTREGA
+PERSONAGEM-PILOTO, SISTEMA DE ANIMACAO 2D, WEB DEMO E APK ANDROID
+====================================================================
+Data: 20/12/2026
+Projeto: ELYNDRA WORLD ("Every soul has a story.")
+Commit publicado: 9fedd67 (branch: main)
+
+--------------------------------------------------------------------
+1. PERSONAGEM ESCOLHIDO (PILOTO)
+--------------------------------------------------------------------
+Nome: Auren — Bastilha do Sol
+Classe / Funcao: Guardiao / Tanque
+Referencia visual preservada: public/assets/characters/auren/full_body.png
+Identidade mantida integralmente: rosto, cabelo castanho-dourado,
+couraca marfim e dourada, ombreira solar, manto azul-noturno,
+espada solar e Escudo da Pedra Solar.
+
+--------------------------------------------------------------------
+2. ANIMACOES IMPLEMENTADAS (18 ESTADOS)
+--------------------------------------------------------------------
+Basicas (6):
+  1. idle          - Postura de guarda com respiracao e movimento de manto
+  2. walk          - Caminhada com transferencia de peso e passos
+  3. run           - Corrida inclinada com escudo pronto e manto ativo
+  4. jump          - Antecipacao, impulsao, voo e aterrissagem com poeira
+  5. dodge         - Esquiva veloz com deslocamento e rastros de velocidade
+  6. turn          - Giro pivo 2.5D com inversao de direcao
+
+Combate (9):
+  7. attack1       - Primeiro golpe (corte diagonal descendente)
+  8. attack2       - Segundo golpe (corte ascendente invertido)
+  9. attack3       - Finalizador de combo (investida aerea + golpe solar)
+ 10. heavy_attack  - Golpe pesado carregado com esmagamento sismico
+ 11. block         - Defesa com Escudo Solar e barreira runica
+ 12. hit           - Reacao de impacto com recuo e flash carmesim
+ 13. stun          - Atordoamento desequilibrado com runas orbitantes
+ 14. death         - Queda de joelhos e colapso completo no solo
+ 15. victory       - Saudacao triunfal erguendo a espada iluminada
+
+Especiais (3):
+ 16. skill         - Investida Solar (carga no escudo + explosao dourada)
+ 17. ultimate      - Egide da Aurora (ascensao, pilar solar e impacto)
+ 18. cast          - Invocacao Runica (circulo magico e canalizacao)
+
+Recursos extras do Showcase:
+  - Combo 3x encadeado automatico (attack1 -> attack2 -> attack3)
+  - Controle de repeticao (Loop ON/OFF) e retorno imediato ao Idle
+  - Seletor de velocidade (0.5x, 1x, 1.5x)
+  - Visualizador de esqueleto/ossos (Ossos ON/OFF)
+  - Controle interativo por teclado (A/D, Shift, Espaco, Q/E, J/K/L, U/I, T, R)
+  - Controles de toque para celular (Direcionais, Correr, Pular, Esquiva, Combo, Suprema)
+
+--------------------------------------------------------------------
+3. QUANTIDADE DE ESTADOS DE ANIMACAO
+--------------------------------------------------------------------
+Total: 18 estados distintos de animacao (6 Basicas + 9 Combate + 3 Especiais).
+
+--------------------------------------------------------------------
+4. TECNOLOGIA E ARQUITETURA UTILIZADA
+--------------------------------------------------------------------
+- Motor de renderizacao: Phaser 3 (WebGL/Canvas) + React 19 + TypeScript + Vite 6
+- Rigging 2D Esqueletico Hierarquico (9 ossos reais):
+  root -> torso -> head, cape, arm_front -> sword, arm_back -> shield,
+  leg_front, leg_back
+- Fisica secundaria de mola no manto (reage a velocidade e saltos)
+- Maquina de Estados com cross-fade (blending), curvas de easing,
+  sistema de prioridades, fila de combos e marcadores de eventos VFX
+- Arquitetura modular pronta para expansao (10 arquetipos registrados):
+  Guardiao, Guerreiro, Mago, Patrulheiro, Assassino, Curandeiro,
+  Criaturas, Inimigos, Chefes e NPCs.
+
+Arquivos principais criados:
+  - src/game/animation/types.ts
+  - src/game/animation/StateMachine.ts
+  - src/game/animation/SkeletalRig.ts
+  - src/game/animation/AnimationVfxController.ts
+  - src/game/animation/rigs/aurenRig.ts
+  - src/game/animation/CharacterRegistry.ts
+  - src/game/scenes/ShowcaseScene.ts
+  - src/components/screens/AnimationShowcaseScreen.tsx
+  - tests/animation-system.test.ts
+
+--------------------------------------------------------------------
+5. ASSETS CRIADOS (RIG MODULAR DE AUREN - PNG TRANSPARENTE RGBA)
+--------------------------------------------------------------------
+  - public/assets/characters/auren/rig/head.png       (121x171)
+  - public/assets/characters/auren/rig/torso.png      (186x305)
+  - public/assets/characters/auren/rig/cape.png       (285x321)
+  - public/assets/characters/auren/rig/arm_front.png  (128x310)
+  - public/assets/characters/auren/rig/arm_back.png   (135x306)
+  - public/assets/characters/auren/rig/sword.png      (87x331)
+  - public/assets/characters/auren/rig/leg_front.png  (115x329)
+  - public/assets/characters/auren/rig/leg_back.png   (116x314)
+  - public/assets/characters/auren/rig/shield.png     (177x322)
+Catalogo atualizado em: docs/ASSET_CATALOG.md
+
+--------------------------------------------------------------------
+6. EFEITOS VISUAIS IMPLEMENTADOS
+--------------------------------------------------------------------
+- Trilha luminosa dinamica na ponta da lamina (dourado #F1D28A + azul #4EA8FF)
+- Particulas de impacto, faiscas direcionais e ondas de choque
+- Esmagamento sismico com tremor de camera (heavy_attack e ultimate)
+- Barreira runica solar-arcana no escudo (block e skill)
+- Poeira de passos (walk/run) e nuvem de aterrissagem (jump/death)
+- Rastros de velocidade (dodge) e circulo runico no solo (cast/skill/ultimate)
+- Pilar solar celestial e escurecimento dramatico (ultimate)
+- Flash carmesim de dano (hit), runas de atordoamento (stun) e clarao (victory)
+
+--------------------------------------------------------------------
+7. RESULTADO DOS TESTES
+--------------------------------------------------------------------
+- Testes unitarios (npm test / Vitest): 14/14 APROVADOS (2 suites)
+- Build de producao (npm run build / tsc -b && vite build): SUCESSO (0 erros)
+- Sincronizacao Android (npx cap sync android): SUCESSO (0.76s)
+- Validacao visual em navegador mobile (412x915):
+  * 0 erros de console / excecoes
+  * 0 falhas de rede (HTTP 200 nos 9 ossos do rig)
+  * Alinhamento anatomico, VFX e controles validados ao vivo
+
+--------------------------------------------------------------------
+8. RESULTADO DA COMPILACAO ANDROID
+--------------------------------------------------------------------
+- Workflow: Build Android APK (.github/workflows/build-android.yml)
+- Status: CONCLUIDO COM SUCESSO (JDK 17 + Gradle 8.2.1 + assembleDebug)
+- Execucao: https://github.com/luisnicf/elyndra-world/actions/runs/50710191946
+
+--------------------------------------------------------------------
+9. CAMINHO EXATO DO APK E ARTEFATO
+--------------------------------------------------------------------
+- Caminho gerado pelo Gradle no CI:
+  android/app/build/outputs/apk/debug/app-debug.apk
+- Arquivo empacotado no artefato:
+  build-artifacts/elyndra-world-debug.apk
+- Nome do artefato no GitHub Actions:
+  elyndra-world-debug-apk (42.836.882 bytes / ~40,85 MB)
+- Como baixar:
+  GitHub -> Actions -> Build Android APK -> execucao do commit 9fedd67 ->
+  Artifacts -> elyndra-world-debug-apk
+
+--------------------------------------------------------------------
+10. SITUACAO DO GITHUB
+--------------------------------------------------------------------
+- Repositorio: https://github.com/luisnicf/elyndra-world
+- Branch: main (sincronizada, historico preservado)
+- Ultimo commit: 9fedd67
+- Deploy to GitHub Pages: SUCESSO
+  https://github.com/luisnicf/elyndra-world/actions/runs/50710191989
+- Build Android APK: SUCESSO
+  https://github.com/luisnicf/elyndra-world/actions/runs/50710191946
+
+--------------------------------------------------------------------
+11. ENDERECO PUBLICO DO PROTOTIPO WEB
+--------------------------------------------------------------------
+- Animation Showcase direto (Piloto Auren):
+  https://luisnicf.github.io/elyndra-world/#showcase
+- Jogo principal (Login / Campanha preservados):
+  https://luisnicf.github.io/elyndra-world/
+- Status verificado ao vivo: HTTP 200 (pagina e assets do rig)
+
+--------------------------------------------------------------------
+12. PENDENCIAS E PROXIMOS PASSOS
+--------------------------------------------------------------------
+- Compilacao local Windows: a maquina local possui apenas Java 8 e nao
+  possui Android SDK instalado; por isso a geracao do APK e realizada
+  com total reprodutibilidade via GitHub Actions (JDK 17 + Android SDK 34).
+- Aguardando avaliacao do prototipo (Auren) antes de expandir o rig
+  esqueletico para o restante do elenco (demais 7 herois, inimigos e chefes)
+  e integrar no combate 5v5.
+====================================================================
