@@ -1,5 +1,11 @@
 import Phaser from 'phaser';
 import type { CombatUnit } from '@/game/combat/CombatEngine';
+import {
+  AnimationStateMachine,
+  characterRigRegistry,
+  SkeletalRig,
+  type AnimationStateId,
+} from '@/game/animation';
 import { hexToNumber } from '@/game/systems/CombatVfxSystem';
 
 export class CombatUnitSprite {
@@ -25,8 +31,11 @@ export class CombatUnitSprite {
   auraEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
 
   private scene: Phaser.Scene;
-  private idleTween: Phaser.Tweens.Tween;
-  private swayTween: Phaser.Tweens.Tween;
+  private idleTween?: Phaser.Tweens.Tween;
+  private swayTween?: Phaser.Tweens.Tween;
+  private skeletalRig?: SkeletalRig;
+  private rigSm?: AnimationStateMachine;
+  private attackComboIdx = 0;
   private barWidth = 58;
   private isBusy = false;
   private isDead = false;
@@ -122,15 +131,25 @@ export class CombatUnitSprite {
     this.shieldAura.setVisible(false);
     this.container.add(this.shieldAura);
 
-    // 6. High-res transparent 2.5D character sprite
+    // 6. High-res transparent 2.5D character sprite OR Live Articulated 2D Skeletal Rig!
+    const desiredHeight = unit.isBoss ? 148 : unit.slotIndex < 2 ? 124 : 114;
+    const rigConfig = characterRigRegistry.get(unit.definitionId);
+
     this.sprite = scene.add.image(0, 4, textureKey);
     this.sprite.setOrigin(0.5, 0.96);
-
-    const desiredHeight = unit.isBoss ? 148 : unit.slotIndex < 2 ? 124 : 114;
     const rawH = Math.max(1, this.sprite.height);
     this.baseScale = desiredHeight / rawH;
     this.sprite.setScale(this.baseScale);
     this.container.add(this.sprite);
+
+    if (rigConfig) {
+      // Hide static image (keep hit area interactive) & mount live articulated 9-bone rig!
+      this.sprite.setAlpha(0.001);
+      const rigScale = desiredHeight / 260;
+      this.skeletalRig = new SkeletalRig(scene, rigConfig, x, y, rigScale, Math.round(y) + 1);
+      this.skeletalRig.setFacing(unit.team === 'ally' ? 1 : -1);
+      this.rigSm = new AnimationStateMachine(rigConfig, 'idle');
+    }
 
     // Interactive click/tap directly on the character in the 2.5D arena!
     this.sprite.setInteractive({ useHandCursor: true });
@@ -181,32 +200,48 @@ export class CombatUnitSprite {
       repeat: -1,
     });
 
-    // 9. Lively 2.5D breathing + floating/sway idle motion!
-    const isFloaty =
-      unit.definitionId === 'orlune' ||
-      unit.definitionId === 'eirwen' ||
-      unit.definitionId === 'vaelor' ||
-      unit.definitionId === 'void_acolyte';
+    // 9. Lively 2.5D breathing + floating/sway idle motion (only for non-rigged enemies)
+    if (!this.skeletalRig) {
+      const isFloaty =
+        unit.definitionId === 'orlune' ||
+        unit.definitionId === 'eirwen' ||
+        unit.definitionId === 'vaelor' ||
+        unit.definitionId === 'void_acolyte';
 
-    this.idleTween = scene.tweens.add({
-      targets: this.sprite,
-      scaleY: this.baseScale * 1.045,
-      scaleX: this.baseScale * 0.972,
-      y: isFloaty ? -6 : 1,
-      duration: (isFloaty ? 820 : 680) + Math.floor(Math.random() * 220),
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
+      this.idleTween = scene.tweens.add({
+        targets: this.sprite,
+        scaleY: this.baseScale * 1.045,
+        scaleX: this.baseScale * 0.972,
+        y: isFloaty ? -6 : 1,
+        duration: (isFloaty ? 820 : 680) + Math.floor(Math.random() * 220),
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
 
-    this.swayTween = scene.tweens.add({
-      targets: this.sprite,
-      angle: { from: -2.2, to: 2.2 },
-      duration: 1400 + Math.floor(Math.random() * 350),
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
+      this.swayTween = scene.tweens.add({
+        targets: this.sprite,
+        angle: { from: -2.2, to: 2.2 },
+        duration: 1400 + Math.floor(Math.random() * 350),
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
+  }
+
+  public updateRig(dtSec: number) {
+    if (!this.skeletalRig || !this.rigSm) return;
+    const { pose } = this.rigSm.update(dtSec);
+    this.skeletalRig.setPosition(this.container.x, this.container.y);
+    this.skeletalRig.container.setDepth(this.container.depth + 1);
+    this.skeletalRig.applyPose(pose, dtSec, 0, 0);
+    this.skeletalRig.setGroundShadow(this.container.y, Math.max(0, -pose.root.y));
+  }
+
+  private playRigState(state: AnimationStateId) {
+    if (!this.rigSm) return;
+    this.rigSm.play(state, { force: true, restart: true });
   }
 
   private spawnAfterimage(alphaStart = 0.48, tint = 0xffffff) {
@@ -257,6 +292,10 @@ export class CombatUnitSprite {
 
   playTapCheer() {
     if (this.isDead) return;
+    if (this.skeletalRig) {
+      this.playRigState('taunt');
+      return;
+    }
     this.scene.tweens.add({
       targets: this.sprite,
       y: -16,
@@ -277,6 +316,41 @@ export class CombatUnitSprite {
     const tint = hexToNumber(accentHex);
 
     this.container.setDepth(Math.round(targetY) + 16);
+
+    if (this.skeletalRig) {
+      // Living skeletal melee approach -> real articulated combo strike -> return run!
+      const comboStates: AnimationStateId[] = ['attack1', 'attack2', 'attack3'];
+      const strikeState = comboStates[this.attackComboIdx % comboStates.length];
+      this.attackComboIdx += 1;
+
+      this.playRigState(isBlink ? 'dodge' : 'run');
+      this.scene.tweens.add({
+        targets: this.container,
+        x: strikeX,
+        y: targetY,
+        duration: isBlink ? 130 : 210,
+        ease: 'Cubic.easeOut',
+        onComplete: () => {
+          this.playRigState(strikeState);
+          this.scene.time.delayedCall(340, () => {
+            if (!this.isDead) this.playRigState('run');
+            this.scene.tweens.add({
+              targets: this.container,
+              x: this.homeX,
+              y: this.homeY,
+              duration: 240,
+              ease: 'Quad.easeOut',
+              onComplete: () => {
+                this.container.setDepth(Math.round(this.homeY));
+                if (!this.isDead) this.playRigState('idle');
+                this.isBusy = false;
+              },
+            });
+          });
+        },
+      });
+      return;
+    }
 
     if (isBlink) {
       // Shadow assassin vanish -> appear behind target -> rapid twin strike -> shadow return
@@ -376,6 +450,14 @@ export class CombatUnitSprite {
 
   playCastAnimation(isUltimate: boolean, accentHex: string) {
     if (this.isDead) return;
+    if (this.skeletalRig) {
+      const rangedCycle: AnimationStateId[] = ['attack1', 'attack2', 'cast'];
+      const nextState: AnimationStateId = isUltimate
+        ? 'ultimate'
+        : rangedCycle[this.attackComboIdx++ % rangedCycle.length];
+      this.playRigState(nextState);
+      return;
+    }
     const dir = this.team === 'ally' ? 1 : -1;
     if (isUltimate) {
       this.spawnAfterimage(0.6, hexToNumber(accentHex));
@@ -395,6 +477,13 @@ export class CombatUnitSprite {
 
   playHitReaction(isCrit: boolean) {
     if (this.isDead) return;
+    if (this.skeletalRig) {
+      this.skeletalRig.flashTint(isCrit ? 0xff5a6a : 0xffffff, 130);
+      if (!this.isBusy) {
+        this.playRigState(isCrit ? 'heavy_hit' : 'hit');
+      }
+      return;
+    }
     const push = this.team === 'ally' ? -14 : 14;
     this.sprite.setTint(isCrit ? 0xff7b7b : 0xffffff);
     this.scene.time.delayedCall(130, () => {
@@ -424,9 +513,17 @@ export class CombatUnitSprite {
 
   playDeath() {
     this.isDead = true;
-    this.idleTween.stop();
-    this.swayTween.stop();
+    this.idleTween?.stop();
+    this.swayTween?.stop();
     this.auraEmitter.stop();
+    if (this.skeletalRig) {
+      this.playRigState('death');
+      this.scene.time.delayedCall(950, () => {
+        this.skeletalRig?.container.setVisible(false);
+        this.container.setVisible(false);
+      });
+      return;
+    }
     this.sprite.setTint(0x64748b);
 
     this.scene.tweens.add({
@@ -450,6 +547,10 @@ export class CombatUnitSprite {
 
   playVictory() {
     if (this.isDead) return;
+    if (this.skeletalRig) {
+      this.playRigState('victory');
+      return;
+    }
     this.scene.tweens.add({
       targets: this.sprite,
       y: -26,
@@ -463,8 +564,9 @@ export class CombatUnitSprite {
   }
 
   destroy() {
-    this.idleTween.stop();
-    this.swayTween.stop();
+    this.idleTween?.stop();
+    this.swayTween?.stop();
+    this.skeletalRig?.destroy();
     this.container.destroy(true);
   }
 }

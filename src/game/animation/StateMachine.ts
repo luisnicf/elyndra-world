@@ -53,6 +53,10 @@ function applyEase(t: number, ease: EasingName = 'easeInOut'): number {
       const c3 = c1 + 1;
       return c3 * c * c * c - c1 * c * c;
     }
+    case 'elasticOut': {
+      if (c === 0 || c === 1) return c;
+      return Math.pow(2, -9 * c) * Math.sin((c * 10 - 0.75) * ((2 * Math.PI) / 3)) + 1;
+    }
     case 'easeInOut':
     default:
       return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
@@ -128,7 +132,7 @@ function blendPoses(from: ResolvedPose, to: ResolvedPose, alpha: number): Resolv
 }
 
 export class AnimationStateMachine {
-  private clips: Record<AnimationStateId, AnimationClip>;
+  private clips: Partial<Record<AnimationStateId, AnimationClip>> & { idle: AnimationClip };
   currentState: AnimationStateId = 'idle';
   elapsedSec = 0;
   playbackSpeed = 1;
@@ -143,16 +147,20 @@ export class AnimationStateMachine {
 
   constructor(
     configOrClips:
-      | Record<AnimationStateId, AnimationClip>
-      | { clips: Record<AnimationStateId, AnimationClip> },
+      | (Partial<Record<AnimationStateId, AnimationClip>> & { idle: AnimationClip })
+      | { clips: Partial<Record<AnimationStateId, AnimationClip>> & { idle: AnimationClip } },
     initialState: AnimationStateId = 'idle'
   ) {
     this.clips =
       'clips' in configOrClips && configOrClips.clips
-        ? (configOrClips.clips as Record<AnimationStateId, AnimationClip>)
-        : (configOrClips as Record<AnimationStateId, AnimationClip>);
+        ? (configOrClips.clips as Partial<Record<AnimationStateId, AnimationClip>> & { idle: AnimationClip })
+        : (configOrClips as Partial<Record<AnimationStateId, AnimationClip>> & { idle: AnimationClip });
     this.currentState = this.clips[initialState] ? initialState : 'idle';
-    this.lastSampledPose = sampleClipPose(this.clips[this.currentState], 0);
+    this.lastSampledPose = sampleClipPose(this.clips[this.currentState] ?? this.clips.idle, 0);
+  }
+
+  hasClip(state: AnimationStateId): boolean {
+    return Boolean(this.clips[state]);
   }
 
   getState(): AnimationStateId {
@@ -196,7 +204,7 @@ export class AnimationStateMachine {
   }
 
   get currentClip(): AnimationClip {
-    return this.clips[this.currentState];
+    return this.clips[this.currentState] ?? this.clips.idle;
   }
 
   get normalizedTime(): number {

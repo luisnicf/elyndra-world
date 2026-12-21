@@ -1,6 +1,14 @@
 import type { CharacterArchetype, CharacterRigConfig } from './types';
 import { AUREN_RIG_CONFIG } from './rigs/aurenRig';
 import { NYXEN_RIG_CONFIG } from './rigs/nyxenRig';
+import {
+  EIRWEN_RIG_CONFIG,
+  MAELIS_RIG_CONFIG,
+  ORLUNE_RIG_CONFIG,
+  SYLVARA_RIG_CONFIG,
+  THERYN_RIG_CONFIG,
+  VAELOR_RIG_CONFIG,
+} from './rigs/heroRigsBatch';
 
 export interface ArchetypeExpansionBlueprint {
   archetype: CharacterArchetype;
@@ -10,12 +18,9 @@ export interface ArchetypeExpansionBlueprint {
 }
 
 /**
- * Centralized Character Rig Registry (Phase 8 Expansion Architecture).
- *
- * Pilot character Auren is registered and active. Additional heroes, enemies,
- * bosses, creatures, and NPCs plug directly into this registry by providing a
- * CharacterRigConfig without modifying the StateMachine, SkeletalRig, VFX, or
- * Showcase/Combat scene code.
+ * Centralized Character Rig Registry — ALL 8 Original Heroes of ELYNDRA WORLD
+ * are now registered with unique 9-bone articulated rigs, 26 expressive states,
+ * and distinct archetype motion profiles.
  */
 class CharacterRigRegistry {
   private readonly rigs = new Map<string, CharacterRigConfig>();
@@ -23,6 +28,12 @@ class CharacterRigRegistry {
   constructor() {
     this.register(AUREN_RIG_CONFIG);
     this.register(NYXEN_RIG_CONFIG);
+    this.register(THERYN_RIG_CONFIG);
+    this.register(SYLVARA_RIG_CONFIG);
+    this.register(VAELOR_RIG_CONFIG);
+    this.register(MAELIS_RIG_CONFIG);
+    this.register(ORLUNE_RIG_CONFIG);
+    this.register(EIRWEN_RIG_CONFIG);
   }
 
   public register(config: CharacterRigConfig): void {
@@ -39,66 +50,16 @@ class CharacterRigRegistry {
 
   public getExpansionRoadmap(): ArchetypeExpansionBlueprint[] {
     return [
-      {
-        archetype: 'guardian',
-        label: 'Guardião / Tanque',
-        plannedRoster: ['Auren (Piloto Validado)'],
-        rigStatus: 'pilot_ready',
-      },
-      {
-        archetype: 'warrior',
-        label: 'Guerreiro',
-        plannedRoster: ['Theryn'],
-        rigStatus: 'planned',
-      },
-      {
-        archetype: 'mage',
-        label: 'Arcanista / Mago',
-        plannedRoster: ['Vaelor', 'Orlune'],
-        rigStatus: 'planned',
-      },
-      {
-        archetype: 'ranger',
-        label: 'Patrulheiro / Arqueiro',
-        plannedRoster: ['Sylvara'],
-        rigStatus: 'planned',
-      },
-      {
-        archetype: 'rogue',
-        label: 'Assassino / Ladino',
-        plannedRoster: ['Nyxen (Piloto Validado)'],
-        rigStatus: 'pilot_ready',
-      },
-      {
-        archetype: 'healer',
-        label: 'Curandeiro / Oráculo',
-        plannedRoster: ['Maelis', 'Eirwen'],
-        rigStatus: 'planned',
-      },
-      {
-        archetype: 'creature',
-        label: 'Criaturas',
-        plannedRoster: ['Espíritos Astrais', 'Feras da Clareira'],
-        rigStatus: 'planned',
-      },
-      {
-        archetype: 'enemy',
-        label: 'Inimigos',
-        plannedRoster: ['Acólito do Vazio', 'Espreitador de Espinhos', 'Sentinela de Musgo'],
-        rigStatus: 'planned',
-      },
-      {
-        archetype: 'boss',
-        label: 'Chefes',
-        plannedRoster: ['Cavaleiro do Eclipse'],
-        rigStatus: 'planned',
-      },
-      {
-        archetype: 'npc',
-        label: 'NPCs da Cidadela',
-        plannedRoster: ['Mercadores', 'Oráculos do Templo'],
-        rigStatus: 'planned',
-      },
+      { archetype: 'guardian', label: 'Guardião / Tanque', plannedRoster: ['Auren (26 estados)'], rigStatus: 'pilot_ready' },
+      { archetype: 'rogue', label: 'Assassino / Ladino', plannedRoster: ['Nyxen (26 estados)'], rigStatus: 'pilot_ready' },
+      { archetype: 'warrior', label: 'Guerreiro de Fogo', plannedRoster: ['Theryn (26 estados)'], rigStatus: 'pilot_ready' },
+      { archetype: 'ranger', label: 'Patrulheira / Arqueira', plannedRoster: ['Sylvara (26 estados)'], rigStatus: 'pilot_ready' },
+      { archetype: 'mage', label: 'Arcanista / Mago', plannedRoster: ['Vaelor (26 estados)'], rigStatus: 'pilot_ready' },
+      { archetype: 'healer', label: 'Sacerdotisa / Cura', plannedRoster: ['Maelis (26 estados)'], rigStatus: 'pilot_ready' },
+      { archetype: 'summoner', label: 'Invocador Celestial', plannedRoster: ['Orlune (26 estados)'], rigStatus: 'pilot_ready' },
+      { archetype: 'oracle', label: 'Oráculo Astral', plannedRoster: ['Eirwen (26 estados)'], rigStatus: 'pilot_ready' },
+      { archetype: 'enemy', label: 'Inimigos & Criaturas', plannedRoster: ['Acólito do Vazio', 'Espreitador', 'Sentinela'], rigStatus: 'planned' },
+      { archetype: 'boss', label: 'Chefes', plannedRoster: ['Cavaleiro do Eclipse'], rigStatus: 'planned' },
     ];
   }
 }

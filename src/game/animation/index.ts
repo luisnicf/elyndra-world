@@ -5,3 +5,4 @@ export * from './AnimationVfxController';
 export * from './CharacterRegistry';
 export * from './rigs/aurenRig';
 export * from './rigs/nyxenRig';
+export * from './rigs/heroRigsBatch';

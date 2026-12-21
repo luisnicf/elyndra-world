@@ -1,4 +1,5 @@
 import type { AnimationClip, AnimationStateId, CharacterRigConfig } from '../types';
+import { buildExpressiveClips } from './expressiveClips';
 
 /**
  * Pilot Character #2: NYXEN — Lâmina do Crepúsculo (Assassino)
@@ -11,7 +12,7 @@ import type { AnimationClip, AnimationStateId, CharacterRigConfig } from '../typ
  * dual-dagger body language from the official Nyxen movement reference video.
  */
 
-const NYXEN_CLIPS: Record<AnimationStateId, AnimationClip> = {
+const NYXEN_BASE_CLIPS: Partial<Record<AnimationStateId, AnimationClip>> & { idle: AnimationClip } = {
   // =========================================================================
   // BASIC ANIMATIONS (6)
   // =========================================================================
@@ -1643,6 +1644,15 @@ export const NYXEN_RIG_CONFIG: CharacterRigConfig = {
   secondaryColor: '#C4B5FD',
   magicColor: '#9B6BFF',
   weaponTipOffset: { x: 4, y: -96 },
+  motionProfile: {
+    weight: 0.7,
+    breathingRate: 0.68,
+    breathingAmp: 1.05,
+    floatAmp: 0,
+    capeStiffness: 82,
+    weaponIdleSway: 3.4,
+    personalityNote: 'Postura furtiva e inclinada de assassino com adagas roxas pulsando energia sombria.',
+  },
   bones: [
     {
       id: 'cape',
@@ -1744,5 +1754,17 @@ export const NYXEN_RIG_CONFIG: CharacterRigConfig = {
       zIndex: 8,
     },
   ],
-  clips: NYXEN_CLIPS,
+  clips: {
+    ...NYXEN_BASE_CLIPS,
+    ...buildExpressiveClips({
+      idleBones: NYXEN_BASE_CLIPS.idle.keyframes[0].bones,
+      primaryColor: '#9B6BFF',
+      magicColor: '#C4B5FD',
+      style: 'agile',
+      skill2Name: 'Lâminas Fantasmas',
+      skill2Desc: 'Gira rapidamente disparando arcos duplos de energia violeta ao redor.',
+      tauntDesc: 'Cruza as duas adagas roxas com sorriso confiante convidando o oponente.',
+      inspectionDesc: 'Gira sutilmente a adaga sombria enquanto a capa acompanha o vento.',
+    }),
+  },
 };

@@ -19,6 +19,7 @@ import { HeroStageCanvas } from '@/components/heroes/HeroStageCanvas';
 import { EQUIPMENT_MAP } from '@/data/equipment/equipment';
 import { HEROES, HERO_MAP } from '@/data/heroes/heroes';
 import { characterRigRegistry } from '@/game/animation/CharacterRegistry';
+import type { AnimationStateId } from '@/game/animation/types';
 import { ptBR } from '@/i18n/pt-BR';
 import { AudioService } from '@/services/AudioService';
 import { useGameStore } from '@/store/useGameStore';
@@ -62,6 +63,19 @@ export function HeroDetailScreen() {
   const [pickingSlot, setPickingSlot] = useState<EquipmentSlot | null>(null);
   const [poseTick, setPoseTick] = useState(0);
   const [showVoiceLine, setShowVoiceLine] = useState(false);
+  const [stageCommand, setStageCommand] = useState<{ state: AnimationStateId; tick: number }>({
+    state: 'idle',
+    tick: 0,
+  });
+
+  const triggerSkillPreview = (skillType: 'ultimate' | 'active' | 'passive') => {
+    AudioService.playUltimate();
+    const state: AnimationStateId =
+      skillType === 'ultimate' ? 'ultimate' : skillType === 'active' ? 'skill' : 'cast';
+    setStageCommand((prev) => ({ state, tick: prev.tick + 1 }));
+    setShowVoiceLine(true);
+    setTimeout(() => setShowVoiceLine(false), 2400);
+  };
 
   const hero = HERO_MAP[selectedHeroId] ?? HERO_MAP.nyxen ?? HERO_MAP.auren;
   const inst = save.heroes[hero.id];
@@ -415,6 +429,8 @@ export function HeroDetailScreen() {
             <HeroStageCanvas
               key={rigConfig.id}
               rigConfig={rigConfig}
+              commandState={stageCommand.state}
+              commandTick={stageCommand.tick}
               onDemoTrigger={() => triggerHeroVoice()}
             />
           ) : (
@@ -741,24 +757,45 @@ export function HeroDetailScreen() {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     marginBottom: 4,
+                    gap: 6,
                   }}
                 >
                   <span className="font-display" style={{ fontSize: 13, color: sk.vfxColor, fontWeight: 700 }}>
                     {sk.name}
                   </span>
-                  <span
-                    style={{
-                      fontSize: 9.5,
-                      fontWeight: 700,
-                      padding: '2px 7px',
-                      borderRadius: 6,
-                      background: 'rgba(255,255,255,0.08)',
-                      color: '#EDE8DC',
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    {sk.type === 'ultimate' ? 'Suprema' : sk.type === 'active' ? 'Ativa' : 'Passiva'}
-                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                    {rigConfig && (
+                      <button
+                        type="button"
+                        onClick={() => triggerSkillPreview(sk.type)}
+                        style={{
+                          fontSize: 9.5,
+                          fontWeight: 700,
+                          padding: '2px 7px',
+                          borderRadius: 6,
+                          border: `1px solid ${sk.vfxColor}88`,
+                          background: `${sk.vfxColor}22`,
+                          color: '#EDE8DC',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Testar
+                      </button>
+                    )}
+                    <span
+                      style={{
+                        fontSize: 9.5,
+                        fontWeight: 700,
+                        padding: '2px 7px',
+                        borderRadius: 6,
+                        background: 'rgba(255,255,255,0.08)',
+                        color: '#EDE8DC',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      {sk.type === 'ultimate' ? 'Suprema' : sk.type === 'active' ? 'Ativa' : 'Passiva'}
+                    </span>
+                  </div>
                 </div>
                 <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.5, color: '#CBD5E1' }}>
                   {sk.description}

@@ -119,18 +119,37 @@ class EmbeddedHeroStageScene extends Phaser.Scene {
   }
 }
 
-const DEMO_SEQUENCE: AnimationStateId[] = ['attack1', 'skill', 'victory', 'ultimate'];
+const DEMO_SEQUENCE: AnimationStateId[] = ['interaction', 'attack1', 'skill', 'taunt', 'victory'];
 
 export function HeroStageCanvas({
   rigConfig,
+  commandState,
+  commandTick = 0,
   onDemoTrigger,
 }: {
   rigConfig: CharacterRigConfig;
+  commandState?: AnimationStateId | null;
+  commandTick?: number;
   onDemoTrigger?: (state: AnimationStateId) => void;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<((state: AnimationStateId) => void) | null>(null);
   const demoIdxRef = useRef(0);
+
+  // Allow parent (e.g. clicking a Skill card in HeroDetailScreen) to play a specific state live!
+  useEffect(() => {
+    if (commandState && commandTick > 0) {
+      triggerRef.current?.(commandState);
+    }
+  }, [commandState, commandTick]);
+
+  // Autonomous living personality gesture every ~9.5s while inspecting
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      triggerRef.current?.('inspection');
+    }, 9500);
+    return () => window.clearInterval(timer);
+  }, [rigConfig]);
 
   useEffect(() => {
     const parent = hostRef.current;

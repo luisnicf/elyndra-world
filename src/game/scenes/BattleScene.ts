@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { STAGE_MAP } from '@/data/stages/campaign';
+import { characterRigRegistry, SkeletalRig } from '@/game/animation';
 import {
   CombatEngine,
   type CombatConfig,
@@ -85,6 +86,17 @@ export class BattleScene extends Phaser.Scene {
       if (!loadedKeys.has(key)) {
         loadedKeys.add(key);
         this.load.image(key, unit.sprite);
+      }
+
+      const rig = characterRigRegistry.get(unit.definitionId);
+      if (rig) {
+        for (const bone of rig.bones) {
+          const boneKey = SkeletalRig.textureKey(rig.id, bone.id);
+          if (!loadedKeys.has(boneKey) && !this.textures.exists(boneKey)) {
+            loadedKeys.add(boneKey);
+            this.load.image(boneKey, assetUrl(bone.texturePath));
+          }
+        }
       }
     }
   }
@@ -203,9 +215,9 @@ export class BattleScene extends Phaser.Scene {
     this.processEvents(events);
 
     for (const unit of this.engine.units) {
-      this.unitSprites
-        .get(unit.uid)
-        ?.syncState(unit, this.engine.focusedEnemyUid === unit.uid);
+      const sp = this.unitSprites.get(unit.uid);
+      sp?.updateRig(dtSec);
+      sp?.syncState(unit, this.engine.focusedEnemyUid === unit.uid);
     }
 
     this.hudSyncAccumulator += deltaMs;

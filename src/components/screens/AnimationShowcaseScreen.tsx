@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Phaser from 'phaser';
 import {
-  ALL_ANIMATION_STATES,
+  ALL_EXPRESSIVE_STATES,
   AUREN_RIG_CONFIG,
   characterRigRegistry,
   type AnimationCategory,
+  type AnimationClip,
   type AnimationStateId,
 } from '@/game/animation';
 import {
@@ -31,10 +32,11 @@ import { useGameStore } from '@/store/useGameStore';
 type TabFilter = 'all' | AnimationCategory;
 
 const TAB_LABELS: { id: TabFilter; label: string; count: number }[] = [
-  { id: 'basic', label: 'Básicas', count: 6 },
-  { id: 'combat', label: 'Combate', count: 9 },
-  { id: 'special', label: 'Especiais', count: 3 },
-  { id: 'all', label: 'Todas', count: 18 },
+  { id: 'basic', label: 'Básicas', count: 7 },
+  { id: 'combat', label: 'Combate', count: 11 },
+  { id: 'special', label: 'Magias', count: 4 },
+  { id: 'expression', label: 'Express.', count: 4 },
+  { id: 'all', label: 'Todas', count: 26 },
 ];
 
 export function AnimationShowcaseScreen() {
@@ -44,11 +46,12 @@ export function AnimationShowcaseScreen() {
   const stageHostRef = useRef<HTMLDivElement | null>(null);
   const bridgeRef = useRef<ShowcaseSceneBridge | null>(null);
 
-  const [rigId, setRigId] = useState<'nyxen' | 'auren'>('nyxen');
+  const [rigId, setRigId] = useState<string>('nyxen');
   const [tab, setTab] = useState<TabFilter>('combat');
   const [sprintMode, setSprintMode] = useState(false);
   const [showRoadmap, setShowRoadmap] = useState(false);
 
+  const allRigs = useMemo(() => characterRigRegistry.listRegistered(), []);
   const activeRig = useMemo(
     () => characterRigRegistry.get(rigId) ?? AUREN_RIG_CONFIG,
     [rigId]
@@ -102,12 +105,12 @@ export function AnimationShowcaseScreen() {
   }, [activeRig]);
 
   const visibleClips = useMemo(() => {
-    return ALL_ANIMATION_STATES.map((id) => activeRig.clips[id]).filter((clip) =>
-      tab === 'all' ? true : clip.category === tab
-    );
+    return ALL_EXPRESSIVE_STATES.map((id) => activeRig.clips[id])
+      .filter((clip): clip is AnimationClip => Boolean(clip))
+      .filter((clip) => (tab === 'all' ? true : clip.category === tab));
   }, [activeRig, tab]);
 
-  const activeClip = activeRig.clips[snapshot.state];
+  const activeClip = activeRig.clips[snapshot.state] ?? activeRig.clips.idle;
   const roadmap = useMemo(() => characterRigRegistry.getExpansionRoadmap(), []);
 
   const handlePlayState = (state: AnimationStateId) => {
@@ -190,66 +193,80 @@ export function AnimationShowcaseScreen() {
               ELYNDRA WORLD — ANIMATION SHOWCASE
             </div>
             <div style={{ fontSize: 10.5, color: '#8993A5' }}>
-              Piloto: <strong style={{ color: '#EDE8DC' }}>{activeRig.name} · {activeRig.title}</strong> · Rig 2D (9 ossos · 18 estados)
+              Herói: <strong style={{ color: '#EDE8DC' }}>{activeRig.name} · {activeRig.title}</strong> · 9 ossos · 26 estados
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-          {(['nyxen', 'auren'] as const).map((id) => {
-            const sel = rigId === id;
-            const accent = id === 'nyxen' ? '#9B6BFF' : '#F1D28A';
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => {
-                  AudioService.playClick();
-                  setRigId(id);
-                }}
-                style={{
-                  padding: '5px 8px',
-                  borderRadius: 7,
-                  border: sel ? `1px solid ${accent}` : '1px solid rgba(201,164,92,0.32)',
-                  background: sel ? `${accent}28` : 'rgba(14, 21, 34, 0.85)',
-                  color: sel ? accent : '#8993A5',
-                  fontSize: 10,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  textTransform: 'capitalize',
-                }}
-              >
-                {id}
-              </button>
-            );
-          })}
+        <button
+          type="button"
+          onClick={() => bridgeRef.current?.setShowBones(!snapshot.showBones)}
+          style={{
+            padding: '5px 8px',
+            borderRadius: 7,
+            border: snapshot.showBones
+              ? '1px solid #4EA8FF'
+              : '1px solid rgba(201,164,92,0.4)',
+            background: snapshot.showBones
+              ? 'rgba(78, 168, 255, 0.22)'
+              : 'rgba(14, 21, 34, 0.85)',
+            color: snapshot.showBones ? '#93C5FD' : '#C9A45C',
+            fontSize: 10,
+            fontWeight: 700,
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            flexShrink: 0,
+          }}
+        >
+          <IconTarget size={12} />
+          Ossos
+        </button>
+      </div>
 
-          <button
-            type="button"
-            onClick={() => bridgeRef.current?.setShowBones(!snapshot.showBones)}
-            style={{
-              padding: '5px 8px',
-              borderRadius: 7,
-              border: snapshot.showBones
-                ? '1px solid #4EA8FF'
-                : '1px solid rgba(201,164,92,0.4)',
-              background: snapshot.showBones
-                ? 'rgba(78, 168, 255, 0.22)'
-                : 'rgba(14, 21, 34, 0.85)',
-              color: snapshot.showBones ? '#93C5FD' : '#C9A45C',
-              fontSize: 10,
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              flexShrink: 0,
-            }}
-          >
-            <IconTarget size={12} />
-            Ossos
-          </button>
-        </div>
+      {/* All 8 Living Heroes Switcher Strip */}
+      <div
+        style={{
+          display: 'flex',
+          gap: 5,
+          overflowX: 'auto',
+          paddingBottom: 2,
+          flexShrink: 0,
+        }}
+      >
+        {allRigs.map((rig) => {
+          const sel = rig.id === activeRig.id;
+          return (
+            <button
+              key={rig.id}
+              type="button"
+              onClick={() => {
+                AudioService.playClick();
+                setRigId(rig.id);
+              }}
+              className="font-display"
+              style={{
+                padding: '5px 10px',
+                borderRadius: 8,
+                border: sel
+                  ? `1.5px solid ${rig.primaryColor}`
+                  : '1px solid rgba(201, 164, 92, 0.28)',
+                background: sel
+                  ? `${rig.primaryColor}24`
+                  : 'rgba(14, 20, 31, 0.86)',
+                color: sel ? rig.primaryColor : '#8993A5',
+                fontSize: 10.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }}
+            >
+              {rig.name}
+            </button>
+          );
+        })}
       </div>
 
       {/* Enlarged Phaser 3 Interactive Animation Stage */}
@@ -547,7 +564,7 @@ export function AnimationShowcaseScreen() {
       {/* 18-State Animation Selector */}
       <OrnatePanel ornate style={{ padding: '9px 10px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {/* Category Tabs */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 5 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4 }}>
           {TAB_LABELS.map((item) => {
             const selected = tab === item.id;
             return (

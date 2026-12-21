@@ -1,24 +1,36 @@
 export type AnimationStateId =
+  // Basic locomotion & body mechanics (7)
   | 'idle'
   | 'walk'
   | 'run'
+  | 'turn'
   | 'jump'
   | 'dodge'
-  | 'turn'
+  | 'landing'
+  // Combat & reactions (11)
   | 'attack1'
   | 'attack2'
   | 'attack3'
   | 'heavy_attack'
   | 'block'
   | 'hit'
+  | 'heavy_hit'
+  | 'knockback'
   | 'stun'
   | 'death'
   | 'victory'
+  // Special skills & magic (4)
   | 'skill'
+  | 'skill2'
   | 'ultimate'
-  | 'cast';
+  | 'cast'
+  // Expressions & personality (4)
+  | 'defeat'
+  | 'taunt'
+  | 'interaction'
+  | 'inspection';
 
-export type AnimationCategory = 'basic' | 'combat' | 'special';
+export type AnimationCategory = 'basic' | 'combat' | 'special' | 'expression';
 
 export type CharacterArchetype =
   | 'warrior'
@@ -27,6 +39,8 @@ export type CharacterArchetype =
   | 'ranger'
   | 'rogue'
   | 'healer'
+  | 'summoner'
+  | 'oracle'
   | 'creature'
   | 'enemy'
   | 'boss'
@@ -50,7 +64,8 @@ export type EasingName =
   | 'easeOut'
   | 'easeInOut'
   | 'backOut'
-  | 'anticipate';
+  | 'anticipate'
+  | 'elasticOut';
 
 export interface BonePose {
   x?: number;
@@ -124,6 +139,25 @@ export interface BoneAssetSpec {
   zIndex: number;
 }
 
+export interface CharacterMotionProfile {
+  /** Perceived body weight (0.6 agile .. 1.4 heavy) */
+  weight: number;
+  /** Autonomous chest/body breathing cadence (Hz) */
+  breathingRate: number;
+  /** Subtle idle breathing vertical/rotational amplitude */
+  breathingAmp: number;
+  /** Optional arcane levitation float amplitude in px (0 for grounded heroes) */
+  floatAmp: number;
+  /** Cape/veil secondary spring stiffness */
+  capeStiffness: number;
+  /** Subtle autonomous weapon/focus idle sway in degrees */
+  weaponIdleSway: number;
+  /** Whether the offhand/focus bone hovers independently with gentle orbital bob */
+  floatingFocus?: boolean;
+  /** Expressive personality movement description */
+  personalityNote: string;
+}
+
 export interface CharacterRigConfig {
   id: string;
   name: string;
@@ -134,8 +168,11 @@ export interface CharacterRigConfig {
   magicColor: string;
   /** Local tip offset of the primary weapon for dynamic ribbon trails */
   weaponTipOffset: { x: number; y: number };
+  motionProfile?: CharacterMotionProfile;
   bones: BoneAssetSpec[];
-  clips: Record<AnimationStateId, AnimationClip>;
+  clips: Partial<Record<AnimationStateId, AnimationClip>> & {
+    idle: AnimationClip;
+  };
 }
 
 export interface ResolvedBoneTransform {
@@ -148,3 +185,32 @@ export interface ResolvedBoneTransform {
 }
 
 export type ResolvedPose = Record<BoneId, ResolvedBoneTransform>;
+
+export const ALL_EXPRESSIVE_STATES: AnimationStateId[] = [
+  'idle',
+  'walk',
+  'run',
+  'turn',
+  'jump',
+  'dodge',
+  'landing',
+  'attack1',
+  'attack2',
+  'attack3',
+  'heavy_attack',
+  'block',
+  'skill',
+  'skill2',
+  'ultimate',
+  'cast',
+  'hit',
+  'heavy_hit',
+  'knockback',
+  'stun',
+  'death',
+  'victory',
+  'defeat',
+  'taunt',
+  'interaction',
+  'inspection',
+];

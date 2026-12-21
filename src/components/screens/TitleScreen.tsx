@@ -349,7 +349,7 @@ export function TitleScreen() {
           }}
         >
           <IconSwords size={13} color="#F1D28A" />
-          ANIMATION SHOWCASE · AUREN & NYXEN
+          ANIMATION SHOWCASE · TODOS OS 8 HERÓIS
         </button>
 
         <div style={{ fontSize: 10.5, color: '#8993A5', letterSpacing: '0.04em' }}>

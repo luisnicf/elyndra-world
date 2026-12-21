@@ -1,4 +1,5 @@
 import type { AnimationClip, AnimationStateId, CharacterRigConfig } from '../types';
+import { buildExpressiveClips } from './expressiveClips';
 
 /**
  * Pilot Character: AUREN — Bastilha do Sol
@@ -11,7 +12,7 @@ import type { AnimationClip, AnimationStateId, CharacterRigConfig } from '../typ
  * follow-through, recovery, and synchronized VFX event markers.
  */
 
-const AUREN_CLIPS: Record<AnimationStateId, AnimationClip> = {
+const AUREN_BASE_CLIPS: Partial<Record<AnimationStateId, AnimationClip>> & { idle: AnimationClip } = {
   // =========================================================================
   // BASIC ANIMATIONS (6)
   // =========================================================================
@@ -1694,6 +1695,15 @@ export const AUREN_RIG_CONFIG: CharacterRigConfig = {
   secondaryColor: '#C9A45C',
   magicColor: '#4EA8FF',
   weaponTipOffset: { x: 0, y: -136 },
+  motionProfile: {
+    weight: 1.3,
+    breathingRate: 0.48,
+    breathingAmp: 1.1,
+    floatAmp: 0,
+    capeStiffness: 64,
+    weaponIdleSway: 1.5,
+    personalityNote: 'Postura disciplinada e protetora de guardião com respiração firme e escudo ancestral.',
+  },
   bones: [
     {
       id: 'cape',
@@ -1795,7 +1805,19 @@ export const AUREN_RIG_CONFIG: CharacterRigConfig = {
       zIndex: 8,
     },
   ],
-  clips: AUREN_CLIPS,
+  clips: {
+    ...AUREN_BASE_CLIPS,
+    ...buildExpressiveClips({
+      idleBones: AUREN_BASE_CLIPS.idle.keyframes[0].bones,
+      primaryColor: '#F1D28A',
+      magicColor: '#4EA8FF',
+      style: 'heavy',
+      skill2Name: 'Bastião da Alvorada',
+      skill2Desc: 'Bate a espada contra o Escudo Solar gerando uma onda de proteção dourada.',
+      tauntDesc: 'Golpeia o Escudo Solar chamando a atenção de todos os inimigos.',
+      inspectionDesc: 'Ajusta o Escudo da Pedra Solar e observa o brilho dourado na lâmina.',
+    }),
+  },
 };
 
 export const ALL_ANIMATION_STATES: AnimationStateId[] = [

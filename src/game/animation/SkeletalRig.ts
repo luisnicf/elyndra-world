@@ -147,24 +147,41 @@ export class SkeletalRig implements VfxRigAnchorProvider {
     const vx = externalVelX !== 0 ? externalVelX : dx / clampedDt;
     const vy = externalVelY !== 0 ? externalVelY : dy / clampedDt;
 
+    const profile = this.config.motionProfile;
+    const nowSec = performance.now() * 0.001;
+    const breathRate = profile?.breathingRate ?? 0.55;
+    const breathAmp = profile?.breathingAmp ?? 1.0;
+    const floatAmp = profile?.floatAmp ?? 0;
+    const weaponSway = profile?.weaponIdleSway ?? 2.2;
+
     // Facing-relative wind target on cape (moves opposite to travel direction)
     const relativeRun = (vx * this.facing) / 260;
     const airLift = Math.max(-1.2, Math.min(1.2, vy / 340));
-    const ambientFlutter = Math.sin(performance.now() * 0.0042) * 3.2;
+    const ambientFlutter =
+      Math.sin(nowSec * (3.6 + breathRate)) * (3.2 * breathAmp) +
+      Math.cos(nowSec * 2.1) * 1.4;
     const targetCapeDeg = Phaser.Math.Clamp(-relativeRun * 26 - airLift * 14 + ambientFlutter, -38, 34);
 
     // Critically-damped spring on cape rotation
-    const stiffness = 68;
+    const stiffness = profile?.capeStiffness ?? 68;
     const damping = 10.5;
     const accel = (targetCapeDeg - this.capeSwayDeg) * stiffness - this.capeSwayVel * damping;
     this.capeSwayVel += accel * clampedDt;
     this.capeSwayDeg += this.capeSwayVel * clampedDt;
 
-    // 1. Root bone transform
+    // Autonomous organic micro-life (breathing, levitation float, subtle gaze & floating focus)
+    const breathWave = Math.sin(nowSec * Math.PI * 2 * breathRate);
+    const floatWave = floatAmp > 0 ? Math.sin(nowSec * 2.15) * floatAmp : 0;
+    const headMicroTilt = Math.sin(nowSec * 1.15) * 1.6 * breathAmp;
+    const weaponMicroSway = Math.sin(nowSec * 2.4 + 0.8) * weaponSway;
+    const focusOrbitY = profile?.floatingFocus ? Math.sin(nowSec * 3.1) * 7 : 0;
+    const focusOrbitX = profile?.floatingFocus ? Math.cos(nowSec * 1.9) * 4 : 0;
+
+    // 1. Root bone transform (with subtle arcane levitation float for mages/oracles)
     const rootPose = pose.root;
     this.computed.set('root', {
       x: rootPose.x,
-      y: rootPose.y,
+      y: rootPose.y + floatWave,
       rotRad: rootPose.rot * DEG_TO_RAD,
       sx: rootPose.sx,
       sy: rootPose.sy,
@@ -181,9 +198,27 @@ export class SkeletalRig implements VfxRigAnchorProvider {
         spec.parent === 'root' ? this.computed.get('root')! : resolveBone(spec.parent);
       const local = pose[id];
 
-      const extraRot = id === 'cape' ? this.capeSwayDeg : 0;
-      const lx = spec.x + local.x;
-      const ly = spec.y + local.y;
+      const extraRot =
+        id === 'cape'
+          ? this.capeSwayDeg
+          : id === 'head'
+            ? headMicroTilt
+            : id === 'sword'
+              ? weaponMicroSway
+              : id === 'torso'
+                ? breathWave * 1.1 * breathAmp
+                : 0;
+
+      const extraX = id === 'shield' ? focusOrbitX : 0;
+      const extraY =
+        id === 'torso'
+          ? breathWave * 1.6 * breathAmp
+          : id === 'shield'
+            ? focusOrbitY
+            : 0;
+
+      const lx = spec.x + local.x + extraX;
+      const ly = spec.y + local.y + extraY;
 
       const cos = Math.cos(parent.rotRad);
       const sin = Math.sin(parent.rotRad);
