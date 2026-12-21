@@ -62,11 +62,11 @@ export function TitleScreen() {
     >
       {/* Official Full-Bleed 9:16 Atmospheric Castle & Pine Forest Twilight Backdrop */}
       <motion.img
-        src={assetUrl('assets/ui/backgrounds/login_bg.png')}
+        src={assetUrl('assets/ui/backgrounds/login_bg_v2.jpg')}
         alt=""
-        initial={{ scale: 1.04 }}
+        initial={{ scale: 1.03 }}
         animate={{ scale: 1.0 }}
-        transition={{ duration: 2.2, ease: 'easeOut' }}
+        transition={{ duration: 1.8, ease: 'easeOut' }}
         style={{
           position: 'absolute',
           inset: 0,
@@ -84,7 +84,7 @@ export function TitleScreen() {
           position: 'absolute',
           inset: 0,
           background:
-            'linear-gradient(180deg, rgba(9, 11, 16, 0.42) 0%, rgba(9, 11, 16, 0.14) 36%, rgba(9, 11, 16, 0.34) 72%, rgba(9, 11, 16, 0.72) 100%)',
+            'linear-gradient(180deg, rgba(9, 11, 16, 0.24) 0%, rgba(9, 11, 16, 0.08) 38%, rgba(9, 11, 16, 0.22) 72%, rgba(9, 11, 16, 0.56) 100%)',
           pointerEvents: 'none',
           zIndex: 1,
         }}
