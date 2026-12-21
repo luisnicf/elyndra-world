@@ -235,7 +235,7 @@ export class CombatUnitSprite {
     const { pose } = this.rigSm.update(dtSec);
     this.skeletalRig.setPosition(this.container.x, this.container.y);
     this.skeletalRig.container.setDepth(this.container.depth + 1);
-    this.skeletalRig.applyPose(pose, dtSec, 0, 0);
+    this.skeletalRig.applyPose(pose, dtSec, 0, 0, this.rigSm.getState(), this.rigSm.getPlaybackSpeed());
     this.skeletalRig.setGroundShadow(this.container.y, Math.max(0, -pose.root.y));
   }
 

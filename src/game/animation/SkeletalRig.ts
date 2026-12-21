@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import type { BoneAssetSpec, BoneId, CharacterRigConfig, ResolvedPose } from './types';
+import type { AnimationStateId, BoneAssetSpec, BoneId, CharacterRigConfig, ResolvedPose } from './types';
 import type { VfxRigAnchorProvider } from './AnimationVfxController';
+import { assetUrl } from '@/utils/assets';
 
 interface ComputedBoneWorld {
-  /** Local to character root container (unflipped) */
   x: number;
   y: number;
   rotRad: number;
@@ -12,17 +12,31 @@ interface ComputedBoneWorld {
   alpha: number;
 }
 
+interface ArticulatedLimbPair {
+  upper: Phaser.GameObjects.Image;
+  lower: Phaser.GameObjects.Image;
+  baseScale: number;
+  upperLengthPx: number;
+  splitRatio: number;
+  isArm: boolean;
+}
+
 const DEG_TO_RAD = Math.PI / 180;
+const ARTICULATED_LIMBS = new Set<Exclude<BoneId, 'root'>>([
+  'arm_front',
+  'arm_back',
+  'leg_front',
+  'leg_back',
+]);
 
 /**
- * 2D Hierarchical Skeletal Rig renderer for Phaser 3.
+ * Hybrid 14-Bone Organic Skeletal Rig + Frame-by-Frame Spritesheet Renderer for Phaser 3.
  *
- * Uses true parent-child kinematic transform composition (root -> torso -> head/cape/arms -> weapons,
- * root -> legs) paired with independent z-index draw sorting so back-shoulder limbs can tuck cleanly
- * behind the cuirass while shields and gauntlets layer accurately in front.
- *
- * Includes secondary spring physics on the cape responding to horizontal & vertical body velocity,
- * live weapon-tip world tracking for dynamic ribbon trails, and an optional skeleton bone debugger.
+ * Eliminates stiff "puppet/zombie" motion through:
+ * 1. Real 2-segment anatomical elbows & knees (upper/lower limb splitting with soft joint overlap).
+ * 2. Dynamic knee-bend & elbow-bend organic solver driven by crouch, stride, swing & archetype weight.
+ * 3. Overlapping secondary-motion spring chain (head lag, weapon whip lag, damped cloth cape physics).
+ * 4. Seamless Hybrid Frame-by-Frame Spritesheet playback for hand-drawn sequences (e.g. Nyxen Idle/Attack).
  */
 export class SkeletalRig implements VfxRigAnchorProvider {
   public readonly container: Phaser.GameObjects.Container;
@@ -30,18 +44,33 @@ export class SkeletalRig implements VfxRigAnchorProvider {
 
   private readonly shadowEllipse: Phaser.GameObjects.Ellipse;
   private readonly sprites = new Map<Exclude<BoneId, 'root'>, Phaser.GameObjects.Image>();
+  private readonly articulatedLimbs = new Map<Exclude<BoneId, 'root'>, ArticulatedLimbPair>();
   private readonly baseScales = new Map<Exclude<BoneId, 'root'>, number>();
   private readonly boneSpecs = new Map<Exclude<BoneId, 'root'>, BoneAssetSpec>();
   private readonly computed = new Map<BoneId, ComputedBoneWorld>();
+  private readonly endEffectors = new Map<Exclude<BoneId, 'root'>, { x: number; y: number; rotRad: number }>();
   private readonly debugGfx: Phaser.GameObjects.Graphics;
+
+  // Optional hand-drawn frame-by-frame spritesheet overlay
+  private sheetSprite?: Phaser.GameObjects.Sprite;
+  private useSpriteSheet = true;
+  private activeSheetState: AnimationStateId | null = null;
+  private sheetElapsed = 0;
 
   private facing: 1 | -1 = 1;
   private rigScale = 1;
   private showBones = false;
 
-  // Secondary spring physics for cape flow
+  // Overlapping spring chain states (cape, head follow-through, weapon whip)
   private capeSwayDeg = 0;
   private capeSwayVel = 0;
+  private headLagDeg = 0;
+  private headLagVel = 0;
+  private weaponLagDeg = 0;
+  private weaponLagVel = 0;
+  private prevArmFrontRot = 0;
+  private prevTorsoRot = 0;
+
   private lastWorldX = 0;
   private lastWorldY = 0;
   private hitFlashTimer?: Phaser.Time.TimerEvent;
@@ -59,29 +88,74 @@ export class SkeletalRig implements VfxRigAnchorProvider {
     this.lastWorldX = x;
     this.lastWorldY = y;
 
-    // Ground contact shadow stays anchored to ground level below the rig
     this.shadowEllipse = scene.add
       .ellipse(x, y + 2, 134 * scale, 26 * scale, 0x05070e, 0.56)
       .setDepth(depth - 5);
 
     this.container = scene.add.container(x, y).setDepth(depth).setScale(scale, scale);
 
-    // Sort bones by zIndex once so draw order matches layered armor anatomy
     const sortedBones = [...config.bones].sort((a, b) => a.zIndex - b.zIndex);
 
     for (const spec of sortedBones) {
       this.boneSpecs.set(spec.id, spec);
+
+      const upperKey = SkeletalRig.limbPartKey(config.id, spec.id, 'upper');
+      const lowerKey = SkeletalRig.limbPartKey(config.id, spec.id, 'lower');
+      const hasSplit =
+        ARTICULATED_LIMBS.has(spec.id) &&
+        scene.textures.exists(upperKey) &&
+        scene.textures.exists(lowerKey);
+
       const texKey = SkeletalRig.textureKey(config.id, spec.id);
-      const img = scene.add.image(0, 0, texKey);
-      img.setOrigin(spec.originX, spec.originY);
-
-      const frame = scene.textures.getFrame(texKey);
-      const baseScale = frame && frame.height > 0 ? spec.targetHeight / frame.height : 1;
+      const refFrame = scene.textures.getFrame(texKey);
+      const baseScale = refFrame && refFrame.height > 0 ? spec.targetHeight / refFrame.height : 1;
       this.baseScales.set(spec.id, baseScale);
-      img.setScale(baseScale);
 
-      this.sprites.set(spec.id, img);
-      this.container.add(img);
+      if (hasSplit) {
+        const isArm = spec.id === 'arm_front' || spec.id === 'arm_back';
+        const splitRatio = isArm ? 0.47 : 0.48;
+
+        const upperImg = scene.add.image(0, 0, upperKey);
+        upperImg.setOrigin(spec.originX, spec.originY / (splitRatio + 0.085));
+        upperImg.setScale(baseScale);
+
+        const lowerImg = scene.add.image(0, 0, lowerKey);
+        // Pivot cleanly at the elbow/knee center inside the lower segment's top overlap band
+        lowerImg.setOrigin(0.5, 0.14);
+        lowerImg.setScale(baseScale);
+
+        // Distance from shoulder/hip pivot to elbow/knee joint in rig design pixels
+        const upperLengthPx = spec.targetHeight * (splitRatio - spec.originY);
+
+        this.container.add([lowerImg, upperImg]);
+        this.articulatedLimbs.set(spec.id, {
+          upper: upperImg,
+          lower: lowerImg,
+          baseScale,
+          upperLengthPx,
+          splitRatio,
+          isArm,
+        });
+      } else {
+        const img = scene.add.image(0, 0, texKey);
+        img.setOrigin(spec.originX, spec.originY);
+        img.setScale(baseScale);
+        this.sprites.set(spec.id, img);
+        this.container.add(img);
+      }
+    }
+
+    // Mount optional hand-drawn frame-by-frame spritesheet overlay
+    if (config.spriteSheet) {
+      const sheetKey = SkeletalRig.spriteSheetKey(config.id);
+      if (scene.textures.exists(sheetKey)) {
+        this.sheetSprite = scene.add.sprite(0, 4, sheetKey, 0);
+        this.sheetSprite.setOrigin(0.5, 0.96);
+        const s = config.spriteSheet.displayHeight / config.spriteSheet.frameHeight;
+        this.sheetSprite.setScale(s);
+        this.sheetSprite.setVisible(false);
+        this.container.add(this.sheetSprite);
+      }
     }
 
     this.debugGfx = scene.add.graphics().setDepth(depth + 20);
@@ -89,6 +163,69 @@ export class SkeletalRig implements VfxRigAnchorProvider {
 
   public static textureKey(characterId: string, boneId: Exclude<BoneId, 'root'>): string {
     return `rig_${characterId}_${boneId}`;
+  }
+
+  public static limbPartKey(
+    characterId: string,
+    boneId: Exclude<BoneId, 'root'>,
+    part: 'upper' | 'lower'
+  ): string {
+    return `rig_${characterId}_${boneId}_${part}`;
+  }
+
+  public static spriteSheetKey(characterId: string): string {
+    return `sheet_${characterId}`;
+  }
+
+  /** Preloads all 9 base textures, 8 elbow/knee segments, and optional spritesheet for a rig. */
+  public static preloadRigAssets(scene: Phaser.Scene, config: CharacterRigConfig): void {
+    for (const bone of config.bones) {
+      const key = SkeletalRig.textureKey(config.id, bone.id);
+      if (!scene.textures.exists(key)) {
+        scene.load.image(key, assetUrl(bone.texturePath));
+      }
+      if (ARTICULATED_LIMBS.has(bone.id)) {
+        const basePath = bone.texturePath.replace(/\.png$/i, '');
+        const uKey = SkeletalRig.limbPartKey(config.id, bone.id, 'upper');
+        const lKey = SkeletalRig.limbPartKey(config.id, bone.id, 'lower');
+        if (!scene.textures.exists(uKey)) {
+          scene.load.image(uKey, assetUrl(`${basePath}_upper.png`));
+        }
+        if (!scene.textures.exists(lKey)) {
+          scene.load.image(lKey, assetUrl(`${basePath}_lower.png`));
+        }
+      }
+    }
+
+    if (config.spriteSheet) {
+      const sKey = SkeletalRig.spriteSheetKey(config.id);
+      if (!scene.textures.exists(sKey)) {
+        scene.load.spritesheet(sKey, assetUrl(config.spriteSheet.texturePath), {
+          frameWidth: config.spriteSheet.frameWidth,
+          frameHeight: config.spriteSheet.frameHeight,
+        });
+      }
+    }
+  }
+
+  public setUseSpriteSheet(enabled: boolean): void {
+    this.useSpriteSheet = enabled;
+    if (!enabled && this.sheetSprite) {
+      this.sheetSprite.setVisible(false);
+      this.setRigPartsVisible(true);
+    }
+  }
+
+  public isUsingSpriteSheet(): boolean {
+    return this.useSpriteSheet && Boolean(this.sheetSprite);
+  }
+
+  private setRigPartsVisible(visible: boolean): void {
+    this.sprites.forEach((s) => s.setVisible(visible));
+    this.articulatedLimbs.forEach((pair) => {
+      pair.upper.setVisible(visible);
+      pair.lower.setVisible(visible);
+    });
   }
 
   public setFacing(dir: 1 | -1): void {
@@ -125,20 +262,71 @@ export class SkeletalRig implements VfxRigAnchorProvider {
       this.hitFlashTimer.remove(false);
     }
     this.sprites.forEach((sprite) => sprite.setTintFill(color));
+    this.articulatedLimbs.forEach((pair) => {
+      pair.upper.setTintFill(color);
+      pair.lower.setTintFill(color);
+    });
+    this.sheetSprite?.setTintFill(color);
+
     this.hitFlashTimer = this.container.scene.time.delayedCall(durationMs, () => {
       this.sprites.forEach((sprite) => sprite.clearTint());
+      this.articulatedLimbs.forEach((pair) => {
+        pair.upper.clearTint();
+        pair.lower.clearTint();
+      });
+      this.sheetSprite?.clearTint();
       this.hitFlashTimer = undefined;
     });
   }
 
   /**
-   * Computes hierarchical bone world transforms from the state machine's resolved pose
-   * and updates all Phaser bone sprites + secondary cape physics.
+   * Updates hierarchical 14-bone organic kinematics, dynamic elbow/knee bends,
+   * overlapping follow-through springs, and optional hand-drawn spritesheet frames.
    */
-  public applyPose(pose: ResolvedPose, dtSec: number, externalVelX = 0, externalVelY = 0): void {
+  public applyPose(
+    pose: ResolvedPose,
+    dtSec: number,
+    externalVelX = 0,
+    externalVelY = 0,
+    currentState: AnimationStateId = 'idle',
+    playbackSpeed = 1
+  ): void {
     const clampedDt = Math.min(0.05, Math.max(0.001, dtSec));
 
-    // Estimate instantaneous velocity for secondary cape physics
+    // Check Hybrid Frame-by-Frame Spritesheet override for this state
+    const sheetSpec =
+      this.useSpriteSheet && this.sheetSprite && !this.showBones
+        ? this.config.spriteSheet?.animations[currentState]
+        : undefined;
+
+    if (sheetSpec && this.sheetSprite && this.config.spriteSheet) {
+      if (this.activeSheetState !== currentState) {
+        this.activeSheetState = currentState;
+        this.sheetElapsed = 0;
+      }
+      this.sheetElapsed += clampedDt * playbackSpeed;
+      const frameFloat = this.sheetElapsed * sheetSpec.fps;
+      const idx = sheetSpec.loop
+        ? Math.floor(frameFloat) % sheetSpec.frames.length
+        : Math.min(sheetSpec.frames.length - 1, Math.floor(frameFloat));
+      const frameIndex = sheetSpec.frames[idx];
+
+      this.setRigPartsVisible(false);
+      this.sheetSprite.setVisible(true);
+      this.sheetSprite.setFrame(frameIndex);
+
+      // Subtle organic micro-breathing between frames so even 4-frame idle feels silky
+      const baseS = this.config.spriteSheet.displayHeight / this.config.spriteSheet.frameHeight;
+      const breath = Math.sin(performance.now() * 0.0038) * 0.012;
+      this.sheetSprite.setScale(baseS * (1 - breath * 0.45), baseS * (1 + breath));
+      this.sheetSprite.setPosition(pose.root.x * 0.35, 4 + Math.min(0, pose.root.y * 0.3));
+    } else {
+      this.activeSheetState = null;
+      if (this.sheetSprite) this.sheetSprite.setVisible(false);
+      this.setRigPartsVisible(true);
+    }
+
+    // Estimate instantaneous velocity for secondary cloth & overlapping spring physics
     const dx = this.container.x - this.lastWorldX;
     const dy = this.container.y - this.lastWorldY;
     this.lastWorldX = this.container.x;
@@ -153,31 +341,47 @@ export class SkeletalRig implements VfxRigAnchorProvider {
     const breathAmp = profile?.breathingAmp ?? 1.0;
     const floatAmp = profile?.floatAmp ?? 0;
     const weaponSway = profile?.weaponIdleSway ?? 2.2;
+    const weight = profile?.weight ?? 1.0;
 
-    // Facing-relative wind target on cape (moves opposite to travel direction)
-    const relativeRun = (vx * this.facing) / 260;
-    const airLift = Math.max(-1.2, Math.min(1.2, vy / 340));
-    const ambientFlutter =
-      Math.sin(nowSec * (3.6 + breathRate)) * (3.2 * breathAmp) +
-      Math.cos(nowSec * 2.1) * 1.4;
-    const targetCapeDeg = Phaser.Math.Clamp(-relativeRun * 26 - airLift * 14 + ambientFlutter, -38, 34);
-
-    // Critically-damped spring on cape rotation
-    const stiffness = profile?.capeStiffness ?? 68;
-    const damping = 10.5;
-    const accel = (targetCapeDeg - this.capeSwayDeg) * stiffness - this.capeSwayVel * damping;
-    this.capeSwayVel += accel * clampedDt;
+    // 1. Damped cloth spring on cape reacting to travel velocity, vertical acceleration & torso twist
+    const torsoVel = (pose.torso.rot - this.prevTorsoRot) / clampedDt;
+    this.prevTorsoRot = pose.torso.rot;
+    const relativeRun = (vx * this.facing) / 230;
+    const airLift = Math.max(-1.3, Math.min(1.3, vy / 310));
+    const ambientFlutter = Math.sin(nowSec * (3.1 + breathRate)) * (2.6 * breathAmp);
+    const targetCapeDeg = Phaser.Math.Clamp(
+      -relativeRun * 30 - airLift * 18 - torsoVel * 0.055 + ambientFlutter,
+      -42,
+      38
+    );
+    const stiffness = profile?.capeStiffness ?? 64;
+    const capeAccel = (targetCapeDeg - this.capeSwayDeg) * stiffness - this.capeSwayVel * 9.5;
+    this.capeSwayVel += capeAccel * clampedDt;
     this.capeSwayDeg += this.capeSwayVel * clampedDt;
 
-    // Autonomous organic micro-life (breathing, levitation float, subtle gaze & floating focus)
+    // 2. Overlapping head follow-through spring (head settles slightly AFTER torso moves!)
+    const targetHeadLag = Phaser.Math.Clamp(-torsoVel * 0.032, -12, 12);
+    const headAccel = (targetHeadLag - this.headLagDeg) * 95 - this.headLagVel * 12;
+    this.headLagVel += headAccel * clampedDt;
+    this.headLagDeg += this.headLagVel * clampedDt;
+
+    // 3. Weapon whip follow-through spring reacting to front-arm angular velocity
+    const armVel = (pose.arm_front.rot - this.prevArmFrontRot) / clampedDt;
+    this.prevArmFrontRot = pose.arm_front.rot;
+    const targetWeaponLag = Phaser.Math.Clamp(-armVel * 0.045 * weight, -24, 24);
+    const weaponAccel = (targetWeaponLag - this.weaponLagDeg) * 110 - this.weaponLagVel * 13;
+    this.weaponLagVel += weaponAccel * clampedDt;
+    this.weaponLagDeg += this.weaponLagVel * clampedDt;
+
+    // Autonomous organic micro-life
     const breathWave = Math.sin(nowSec * Math.PI * 2 * breathRate);
     const floatWave = floatAmp > 0 ? Math.sin(nowSec * 2.15) * floatAmp : 0;
-    const headMicroTilt = Math.sin(nowSec * 1.15) * 1.6 * breathAmp;
-    const weaponMicroSway = Math.sin(nowSec * 2.4 + 0.8) * weaponSway;
+    const headMicroTilt = Math.sin(nowSec * 1.15) * 2.0 * breathAmp;
+    const weaponMicroSway = Math.sin(nowSec * 2.2 + 0.8) * weaponSway;
     const focusOrbitY = profile?.floatingFocus ? Math.sin(nowSec * 3.1) * 7 : 0;
     const focusOrbitX = profile?.floatingFocus ? Math.cos(nowSec * 1.9) * 4 : 0;
 
-    // 1. Root bone transform (with subtle arcane levitation float for mages/oracles)
+    // Root transform
     const rootPose = pose.root;
     this.computed.set('root', {
       x: rootPose.x,
@@ -188,7 +392,9 @@ export class SkeletalRig implements VfxRigAnchorProvider {
       alpha: rootPose.alpha,
     });
 
-    // 2. Evaluate hierarchy top-down (config order or iterative resolution)
+    const crouchNorm = Phaser.Math.Clamp(rootPose.y / 28, 0, 1.3);
+    const airborneNorm = Phaser.Math.Clamp(-rootPose.y / 65, 0, 1.2);
+
     const resolveBone = (id: Exclude<BoneId, 'root'>): ComputedBoneWorld => {
       const existing = this.computed.get(id);
       if (existing) return existing;
@@ -202,34 +408,47 @@ export class SkeletalRig implements VfxRigAnchorProvider {
         id === 'cape'
           ? this.capeSwayDeg
           : id === 'head'
-            ? headMicroTilt
+            ? headMicroTilt + this.headLagDeg
             : id === 'sword'
-              ? weaponMicroSway
+              ? weaponMicroSway + this.weaponLagDeg
               : id === 'torso'
-                ? breathWave * 1.1 * breathAmp
+                ? breathWave * 1.4 * breathAmp
                 : 0;
 
       const extraX = id === 'shield' ? focusOrbitX : 0;
       const extraY =
         id === 'torso'
-          ? breathWave * 1.6 * breathAmp
+          ? breathWave * 1.8 * breathAmp
           : id === 'shield'
             ? focusOrbitY
             : 0;
 
-      const lx = spec.x + local.x + extraX;
-      const ly = spec.y + local.y + extraY;
+      // If parent is an articulated bent arm, anchor child weapon cleanly to the BENT wrist!
+      const parentEnd =
+        spec.parent !== 'root' ? this.endEffectors.get(spec.parent) : undefined;
 
-      const cos = Math.cos(parent.rotRad);
-      const sin = Math.sin(parent.rotRad);
+      let wx: number;
+      let wy: number;
+      let rotRad: number;
 
-      const wx = parent.x + (lx * parent.sx * cos - ly * parent.sy * sin);
-      const wy = parent.y + (lx * parent.sx * sin + ly * parent.sy * cos);
+      if (parentEnd && (id === 'sword' || id === 'shield') && spec.parent.startsWith('arm_')) {
+        wx = parentEnd.x;
+        wy = parentEnd.y;
+        rotRad = parentEnd.rotRad + (local.rot + extraRot) * DEG_TO_RAD;
+      } else {
+        const lx = spec.x + local.x + extraX;
+        const ly = spec.y + local.y + extraY;
+        const cos = Math.cos(parent.rotRad);
+        const sin = Math.sin(parent.rotRad);
+        wx = parent.x + (lx * parent.sx * cos - ly * parent.sy * sin);
+        wy = parent.y + (lx * parent.sx * sin + ly * parent.sy * cos);
+        rotRad = parent.rotRad + (local.rot + extraRot) * DEG_TO_RAD;
+      }
 
       const result: ComputedBoneWorld = {
         x: wx,
         y: wy,
-        rotRad: parent.rotRad + (local.rot + extraRot) * DEG_TO_RAD,
+        rotRad,
         sx: parent.sx * local.sx,
         sy: parent.sy * local.sy,
         alpha: parent.alpha * local.alpha,
@@ -238,19 +457,85 @@ export class SkeletalRig implements VfxRigAnchorProvider {
       return result;
     };
 
-    // Clear non-root cache and recompute cleanly
     for (const id of this.boneSpecs.keys()) {
       this.computed.delete(id);
     }
+    this.endEffectors.clear();
 
-    for (const [id, sprite] of this.sprites.entries()) {
+    // First resolve torso & limbs so bent wrist end-effectors are computed before weapons!
+    const orderedIds: Exclude<BoneId, 'root'>[] = [
+      'torso',
+      'cape',
+      'head',
+      'leg_back',
+      'leg_front',
+      'arm_back',
+      'arm_front',
+      'shield',
+      'sword',
+    ];
+
+    for (const id of orderedIds) {
+      if (!this.boneSpecs.has(id)) continue;
       const world = resolveBone(id);
-      const baseScale = this.baseScales.get(id) ?? 1;
+      const limbPair = this.articulatedLimbs.get(id);
 
-      sprite.setPosition(world.x, world.y);
-      sprite.setRotation(world.rotRad);
-      sprite.setScale(baseScale * world.sx, baseScale * world.sy);
-      sprite.setAlpha(world.alpha);
+      if (limbPair) {
+        const localRotDeg = pose[id].rot;
+        // Organic dynamic elbow & knee bend!
+        let jointBendDeg = 0;
+        if (limbPair.isArm) {
+          // Natural athletic elbow flexion (-16..-58 deg forward bend) so arms never hang like zombie sticks
+          const baseElbow = currentState === 'idle' ? -22 - breathWave * 4 : -26;
+          const swingFlex = localRotDeg < -40 ? -18 : localRotDeg > 30 ? -32 : -8;
+          jointBendDeg = Phaser.Math.Clamp(baseElbow + swingFlex, -68, -8);
+        } else {
+          // Natural knee flexion (+10..+64 deg backward bend) on crouch, stride lift & airborne tuck!
+          const strideLift = Math.max(0, -localRotDeg) * 0.62;
+          const idleKnee = floatAmp > 0 ? 12 : 10 + breathWave * 2;
+          jointBendDeg = Phaser.Math.Clamp(
+            idleKnee + crouchNorm * 36 + airborneNorm * 34 + strideLift,
+            6,
+            68
+          );
+        }
+
+        // Upper limb compensates slightly forward so feet stay centered under hips
+        const upperCompRad = limbPair.isArm ? 0 : -jointBendDeg * 0.42 * DEG_TO_RAD;
+        const upperRotRad = world.rotRad + upperCompRad;
+        const lowerRotRad = upperRotRad + jointBendDeg * DEG_TO_RAD;
+
+        limbPair.upper.setPosition(world.x, world.y);
+        limbPair.upper.setRotation(upperRotRad);
+        limbPair.upper.setScale(limbPair.baseScale * world.sx, limbPair.baseScale * world.sy);
+        limbPair.upper.setAlpha(world.alpha);
+
+        // Compute exact world elbow/knee joint position at bottom of upper segment
+        const jx = world.x - Math.sin(upperRotRad) * limbPair.upperLengthPx * world.sy;
+        const jy = world.y + Math.cos(upperRotRad) * limbPair.upperLengthPx * world.sy;
+
+        limbPair.lower.setPosition(jx, jy);
+        limbPair.lower.setRotation(lowerRotRad);
+        limbPair.lower.setScale(limbPair.baseScale * world.sx, limbPair.baseScale * world.sy);
+        limbPair.lower.setAlpha(world.alpha);
+
+        // Record exact bent wrist position so sword/shield stay 100% locked to the hand!
+        if (limbPair.isArm) {
+          const lowerLenPx = this.boneSpecs.get(id)!.targetHeight * 0.44;
+          const handX = jx - Math.sin(lowerRotRad) * lowerLenPx * world.sy;
+          const handY = jy + Math.cos(lowerRotRad) * lowerLenPx * world.sy;
+          this.endEffectors.set(id, { x: handX, y: handY, rotRad: lowerRotRad });
+        }
+      } else {
+        const sprite = this.sprites.get(id);
+        if (sprite) {
+          const baseScale = this.baseScales.get(id) ?? 1;
+          sprite.setPosition(world.x, world.y);
+          sprite.setRotation(world.rotRad);
+          sprite.setScale(baseScale * world.sx, baseScale * world.sy);
+          sprite.setAlpha(world.alpha);
+        }
+      }
     }
 
     if (this.showBones) {
@@ -300,7 +585,6 @@ export class SkeletalRig implements VfxRigAnchorProvider {
   private renderBoneDebug(): void {
     this.debugGfx.clear();
 
-    // Draw parent-child hierarchy connectors
     this.debugGfx.lineStyle(2, 0x4ea8ff, 0.85);
     for (const [id, spec] of this.boneSpecs.entries()) {
       const child = this.computed.get(id);
@@ -309,9 +593,18 @@ export class SkeletalRig implements VfxRigAnchorProvider {
       const p1 = this.rigLocalToSceneWorld(parent.x, parent.y);
       const p2 = this.rigLocalToSceneWorld(child.x, child.y);
       this.debugGfx.lineBetween(p1.x, p1.y, p2.x, p2.y);
+
+      // Draw elbow/knee joint dot for articulated limbs!
+      const limbPair = this.articulatedLimbs.get(id);
+      if (limbPair) {
+        const jp = this.rigLocalToSceneWorld(limbPair.lower.x, limbPair.lower.y);
+        this.debugGfx.lineStyle(2, 0x2ec492, 0.9);
+        this.debugGfx.lineBetween(p2.x, p2.y, jp.x, jp.y);
+        this.debugGfx.fillStyle(0x2ec492, 1);
+        this.debugGfx.fillCircle(jp.x, jp.y, 4);
+      }
     }
 
-    // Draw weapon tip vector
     const base = this.getWeaponBaseWorldPos();
     const tip = this.getWeaponTipWorldPos();
     this.debugGfx.lineStyle(2, 0xf1d28a, 0.95);
@@ -319,7 +612,6 @@ export class SkeletalRig implements VfxRigAnchorProvider {
     this.debugGfx.fillStyle(0xf1d28a, 1);
     this.debugGfx.fillCircle(tip.x, tip.y, 4.5);
 
-    // Draw bone pivot joints
     for (const [id, bone] of this.computed.entries()) {
       const wp = this.rigLocalToSceneWorld(bone.x, bone.y);
       this.debugGfx.fillStyle(id === 'root' ? 0x2ec492 : 0xf1d28a, 1);

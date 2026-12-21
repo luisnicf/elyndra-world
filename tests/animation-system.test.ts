@@ -93,4 +93,25 @@ describe('Elyndra World — Full 8-Hero Living 2D Skeletal Animation System', ()
       expect(sm.getState()).toBe('taunt');
     }
   });
+
+  it('verifies all 64 articulated elbow/knee limb segments and Nyxen hand-drawn spritesheet exist on disk', () => {
+    const limbs = ['arm_front', 'arm_back', 'leg_front', 'leg_back'];
+    let segCount = 0;
+    for (const heroId of EXPECTED_HERO_IDS) {
+      for (const limb of limbs) {
+        for (const part of ['upper', 'lower']) {
+          const p = path.resolve(process.cwd(), 'public', `assets/characters/${heroId}/rig/${limb}_${part}.png`);
+          expect(fs.existsSync(p), `Missing articulated limb segment: ${p}`).toBe(true);
+          segCount += 1;
+        }
+      }
+    }
+    expect(segCount).toBe(64);
+
+    const nyxen = characterRigRegistry.get('nyxen')!;
+    expect(nyxen.spriteSheet).toBeDefined();
+    const sheetPath = path.resolve(process.cwd(), 'public', nyxen.spriteSheet!.texturePath);
+    expect(fs.existsSync(sheetPath), 'Missing Nyxen frame-by-frame spritesheet').toBe(true);
+    expect(fs.statSync(sheetPath).size).toBeGreaterThan(100000);
+  });
 });

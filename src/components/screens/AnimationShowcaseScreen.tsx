@@ -65,6 +65,7 @@ export function AnimationShowcaseScreen() {
     forceLoop: false,
     speed: 1,
     showBones: false,
+    useSpriteSheet: true,
     lastEvent: null,
   });
 
@@ -193,36 +194,60 @@ export function AnimationShowcaseScreen() {
               ELYNDRA WORLD — ANIMATION SHOWCASE
             </div>
             <div style={{ fontSize: 10.5, color: '#8993A5' }}>
-              Herói: <strong style={{ color: '#EDE8DC' }}>{activeRig.name} · {activeRig.title}</strong> · 9 ossos · 26 estados
+              Herói: <strong style={{ color: '#EDE8DC' }}>{activeRig.name} · {activeRig.title}</strong> · 14-Ossos IK · 26 estados
             </div>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => bridgeRef.current?.setShowBones(!snapshot.showBones)}
-          style={{
-            padding: '5px 8px',
-            borderRadius: 7,
-            border: snapshot.showBones
-              ? '1px solid #4EA8FF'
-              : '1px solid rgba(201,164,92,0.4)',
-            background: snapshot.showBones
-              ? 'rgba(78, 168, 255, 0.22)'
-              : 'rgba(14, 21, 34, 0.85)',
-            color: snapshot.showBones ? '#93C5FD' : '#C9A45C',
-            fontSize: 10,
-            fontWeight: 700,
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 4,
-            flexShrink: 0,
-          }}
-        >
-          <IconTarget size={12} />
-          Ossos
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+          {activeRig.spriteSheet && (
+            <button
+              type="button"
+              onClick={() => bridgeRef.current?.setUseSpriteSheet(!snapshot.useSpriteSheet)}
+              style={{
+                padding: '5px 8px',
+                borderRadius: 7,
+                border: snapshot.useSpriteSheet
+                  ? '1px solid #9B6BFF'
+                  : '1px solid rgba(201,164,92,0.4)',
+                background: snapshot.useSpriteSheet
+                  ? 'rgba(155, 107, 255, 0.24)'
+                  : 'rgba(14, 21, 34, 0.85)',
+                color: snapshot.useSpriteSheet ? '#C4B5FD' : '#8993A5',
+                fontSize: 9.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {snapshot.useSpriteSheet ? 'Quadros: ON' : '14-Ossos IK'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => bridgeRef.current?.setShowBones(!snapshot.showBones)}
+            style={{
+              padding: '5px 8px',
+              borderRadius: 7,
+              border: snapshot.showBones
+                ? '1px solid #4EA8FF'
+                : '1px solid rgba(201,164,92,0.4)',
+              background: snapshot.showBones
+                ? 'rgba(78, 168, 255, 0.22)'
+                : 'rgba(14, 21, 34, 0.85)',
+              color: snapshot.showBones ? '#93C5FD' : '#C9A45C',
+              fontSize: 10,
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              flexShrink: 0,
+            }}
+          >
+            <IconTarget size={12} />
+            Ossos
+          </button>
+        </div>
       </div>
 
       {/* All 8 Living Heroes Switcher Strip */}
@@ -531,9 +556,9 @@ export function AnimationShowcaseScreen() {
             </button>
           </div>
 
-          {/* Speed Selector */}
+          {/* Speed Selector (includes 0.25x Ultra Slow-Mo inspection!) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            {[0.5, 1, 1.5].map((spd) => {
+            {[0.25, 0.5, 1, 1.5].map((spd) => {
               const active = Math.abs(snapshot.speed - spd) < 0.05;
               return (
                 <button

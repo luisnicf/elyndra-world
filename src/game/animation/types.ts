@@ -158,6 +158,20 @@ export interface CharacterMotionProfile {
   personalityNote: string;
 }
 
+export interface SpriteSheetClipSpec {
+  frames: number[];
+  fps: number;
+  loop: boolean;
+}
+
+export interface CharacterSpriteSheetConfig {
+  texturePath: string;
+  frameWidth: number;
+  frameHeight: number;
+  displayHeight: number;
+  animations: Partial<Record<AnimationStateId, SpriteSheetClipSpec>>;
+}
+
 export interface CharacterRigConfig {
   id: string;
   name: string;
@@ -169,6 +183,8 @@ export interface CharacterRigConfig {
   /** Local tip offset of the primary weapon for dynamic ribbon trails */
   weaponTipOffset: { x: number; y: number };
   motionProfile?: CharacterMotionProfile;
+  /** Optional hand-drawn frame-by-frame spritesheet for select states (hybrid playback) */
+  spriteSheet?: CharacterSpriteSheetConfig;
   bones: BoneAssetSpec[];
   clips: Partial<Record<AnimationStateId, AnimationClip>> & {
     idle: AnimationClip;

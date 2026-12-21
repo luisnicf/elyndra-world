@@ -7,7 +7,6 @@ import {
   type AnimationStateId,
   type CharacterRigConfig,
 } from '@/game/animation';
-import { assetUrl } from '@/utils/assets';
 
 interface HeroStageSceneData {
   rigConfig: CharacterRigConfig;
@@ -35,12 +34,7 @@ class EmbeddedHeroStageScene extends Phaser.Scene {
   }
 
   public preload(): void {
-    for (const bone of this.rigConfig.bones) {
-      const key = SkeletalRig.textureKey(this.rigConfig.id, bone.id);
-      if (!this.textures.exists(key)) {
-        this.load.image(key, assetUrl(bone.texturePath));
-      }
-    }
+    SkeletalRig.preloadRigAssets(this, this.rigConfig);
   }
 
   public create(): void {
@@ -88,7 +82,7 @@ class EmbeddedHeroStageScene extends Phaser.Scene {
     const dtSec = Math.min(0.05, deltaMs / 1000);
     const { pose, events } = this.sm.update(dtSec);
 
-    this.rig.applyPose(pose, dtSec, 0, 0);
+    this.rig.applyPose(pose, dtSec, 0, 0, this.sm.getState(), this.sm.getPlaybackSpeed());
     this.rig.setGroundShadow(this.groundY, Math.max(0, -pose.root.y));
 
     for (const ev of events) {

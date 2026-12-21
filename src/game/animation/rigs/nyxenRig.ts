@@ -1653,6 +1653,16 @@ export const NYXEN_RIG_CONFIG: CharacterRigConfig = {
     weaponIdleSway: 3.4,
     personalityNote: 'Postura furtiva e inclinada de assassino com adagas roxas pulsando energia sombria.',
   },
+  spriteSheet: {
+    texturePath: 'assets/characters/nyxen/sprites/nyxen_idle_attack_sheet.png',
+    frameWidth: 384,
+    frameHeight: 384,
+    displayHeight: 288,
+    animations: {
+      idle: { frames: [0, 1, 2, 3, 2, 1], fps: 4.5, loop: true },
+      attack1: { frames: [4, 5, 6, 7], fps: 8.5, loop: false },
+    },
+  },
   bones: [
     {
       id: 'cape',

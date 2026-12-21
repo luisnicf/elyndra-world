@@ -18,6 +18,7 @@ export interface ShowcaseStateSnapshot {
   forceLoop: boolean;
   speed: number;
   showBones: boolean;
+  useSpriteSheet: boolean;
   lastEvent: string | null;
 }
 
@@ -29,6 +30,7 @@ export interface ShowcaseSceneBridge {
   setForceLoop: (loop: boolean) => void;
   setSpeed: (speed: number) => void;
   setShowBones: (show: boolean) => void;
+  setUseSpriteSheet: (enabled: boolean) => void;
   flipFacing: () => void;
   setMoveInput: (dir: -1 | 0 | 1, sprint?: boolean) => void;
 }
@@ -112,12 +114,7 @@ export class ShowcaseScene extends Phaser.Scene {
       );
     }
 
-    for (const bone of this.rigConfig.bones) {
-      const key = SkeletalRig.textureKey(this.rigConfig.id, bone.id);
-      if (!this.textures.exists(key)) {
-        this.load.image(key, assetUrl(bone.texturePath));
-      }
-    }
+    SkeletalRig.preloadRigAssets(this, this.rigConfig);
   }
 
   public create(): void {
@@ -217,6 +214,10 @@ export class ShowcaseScene extends Phaser.Scene {
       setShowBones: (show) => {
         this.showBones = show;
         this.rig?.setShowBones(show);
+        this.emitSnapshot();
+      },
+      setUseSpriteSheet: (enabled) => {
+        this.rig?.setUseSpriteSheet(enabled);
         this.emitSnapshot();
       },
       flipFacing: () => {
@@ -349,7 +350,14 @@ export class ShowcaseScene extends Phaser.Scene {
         ? this.rig.getFacing() * (currentState === 'run' ? 210 : 105)
         : vx;
 
-    this.rig.applyPose(pose, dtSec, effectiveVx, 0);
+    this.rig.applyPose(
+      pose,
+      dtSec,
+      effectiveVx,
+      0,
+      this.sm.getState(),
+      this.sm.getPlaybackSpeed()
+    );
     this.rig.setGroundShadow(this.groundY, Math.max(0, -pose.root.y));
 
     for (const evt of events) {
@@ -450,6 +458,7 @@ export class ShowcaseScene extends Phaser.Scene {
       forceLoop: this.sm.isForceLoop(),
       speed: this.sm.getPlaybackSpeed(),
       showBones: this.showBones,
+      useSpriteSheet: this.rig.isUsingSpriteSheet(),
       lastEvent: this.lastEventLabel,
     });
   }

@@ -90,13 +90,7 @@ export class BattleScene extends Phaser.Scene {
 
       const rig = characterRigRegistry.get(unit.definitionId);
       if (rig) {
-        for (const bone of rig.bones) {
-          const boneKey = SkeletalRig.textureKey(rig.id, bone.id);
-          if (!loadedKeys.has(boneKey) && !this.textures.exists(boneKey)) {
-            loadedKeys.add(boneKey);
-            this.load.image(boneKey, assetUrl(bone.texturePath));
-          }
-        }
+        SkeletalRig.preloadRigAssets(this, rig);
       }
     }
   }
