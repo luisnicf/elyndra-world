@@ -3,14 +3,44 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AnimationStateMachine } from '@/game/animation/StateMachine';
 import { ALL_ANIMATION_STATES, AUREN_RIG_CONFIG } from '@/game/animation/rigs/aurenRig';
+import { NYXEN_RIG_CONFIG } from '@/game/animation/rigs/nyxenRig';
 import { characterRigRegistry } from '@/game/animation/CharacterRegistry';
 
 describe('Elyndra World — 2D Skeletal Animation System (Pilot: Auren)', () => {
-  it('registers Auren pilot rig and all 10 expansion archetypes', () => {
+  it('registers Auren and Nyxen pilot rigs and all 10 expansion archetypes', () => {
     expect(characterRigRegistry.get('auren')).toBeDefined();
+    expect(characterRigRegistry.get('nyxen')).toBeDefined();
     const roadmap = characterRigRegistry.getExpansionRoadmap();
     expect(roadmap).toHaveLength(10);
     expect(roadmap.find((r) => r.archetype === 'guardian')?.rigStatus).toBe('pilot_ready');
+    expect(roadmap.find((r) => r.archetype === 'rogue')?.rigStatus).toBe('pilot_ready');
+  });
+
+  it('defines all 18 animation clips and verifies all 9 PNG assets for Nyxen', () => {
+    expect(NYXEN_RIG_CONFIG.bones).toHaveLength(9);
+    for (const bone of NYXEN_RIG_CONFIG.bones) {
+      const absPath = path.resolve(process.cwd(), 'public', bone.texturePath);
+      expect(fs.existsSync(absPath), `Missing Nyxen rig texture: ${bone.texturePath}`).toBe(true);
+      expect(fs.statSync(absPath).size).toBeGreaterThan(5000);
+    }
+    for (const id of ALL_ANIMATION_STATES) {
+      const clip = NYXEN_RIG_CONFIG.clips[id];
+      expect(clip, `Missing Nyxen clip for ${id}`).toBeDefined();
+      expect(clip.keyframes.length).toBeGreaterThanOrEqual(3);
+      expect(clip.keyframes[0].t).toBe(0);
+      expect(clip.keyframes[clip.keyframes.length - 1].t).toBe(1);
+    }
+
+    const sm = new AnimationStateMachine(NYXEN_RIG_CONFIG, 'idle');
+    sm.playSequence(['attack1', 'attack2', 'attack3']);
+    const events: string[] = [];
+    for (let i = 0; i < 120; i++) {
+      const res = sm.update(0.025);
+      res.events.forEach((e) => events.push(e.type));
+    }
+    expect(events).toContain('slash_start');
+    expect(events).toContain('impact');
+    expect(sm.getState()).toBe('idle');
   });
 
   it('defines all 18 required basic, combat, and special animation clips with valid keyframes', () => {

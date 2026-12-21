@@ -1,23 +1,28 @@
-import { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   IconBack,
-  IconUpgrade,
-  IconMagic,
+  IconBolt,
   IconBook,
-  IconShield,
-  IconSword,
-  IconCrystal,
-  IconStar,
+  IconChevronRight,
   IconCoin,
+  IconCrystal,
   IconEssence,
+  IconMagic,
+  IconShield,
+  IconStar,
+  IconSword,
+  IconSwords,
+  IconUpgrade,
 } from '@/components/ui/ElyndraIcons';
+import { HeroStageCanvas } from '@/components/heroes/HeroStageCanvas';
 import { EQUIPMENT_MAP } from '@/data/equipment/equipment';
-import { HERO_MAP } from '@/data/heroes/heroes';
+import { HEROES, HERO_MAP } from '@/data/heroes/heroes';
+import { characterRigRegistry } from '@/game/animation/CharacterRegistry';
 import { ptBR } from '@/i18n/pt-BR';
 import { AudioService } from '@/services/AudioService';
 import { useGameStore } from '@/store/useGameStore';
-import type { EquipmentSlot } from '@/types/game';
+import type { EquipmentSlot, Rarity } from '@/types/game';
 import {
   computeHeroPower,
   computeHeroStats,
@@ -36,10 +41,17 @@ import {
 
 type DetailTab = 'stats' | 'skills' | 'gear' | 'lore';
 
+const RARITY_BORDER: Record<Rarity, string> = {
+  rare: '#4EA8FF',
+  epic: '#9B6BFF',
+  legendary: '#F1D28A',
+};
+
 export function HeroDetailScreen() {
   const save = useGameStore((s) => s.save);
   const selectedHeroId = useGameStore((s) => s.selectedHeroId);
   const navigate = useGameStore((s) => s.navigate);
+  const openHeroDetail = useGameStore((s) => s.openHeroDetail);
   const levelUpHero = useGameStore((s) => s.levelUpHero);
   const ascendHero = useGameStore((s) => s.ascendHero);
   const upgradeHeroSkill = useGameStore((s) => s.upgradeHeroSkill);
@@ -51,19 +63,15 @@ export function HeroDetailScreen() {
   const [poseTick, setPoseTick] = useState(0);
   const [showVoiceLine, setShowVoiceLine] = useState(false);
 
-  const triggerHeroPose = () => {
-    AudioService.playUltimate();
-    setPoseTick((n) => n + 1);
-    setShowVoiceLine(true);
-    setTimeout(() => setShowVoiceLine(false), 2800);
-  };
-
-  const hero = HERO_MAP[selectedHeroId] ?? HERO_MAP.auren;
+  const hero = HERO_MAP[selectedHeroId] ?? HERO_MAP.nyxen ?? HERO_MAP.auren;
   const inst = save.heroes[hero.id];
   const stats = computeHeroStats(inst, save.equipmentInventory);
   const power = computeHeroPower(inst, save.equipmentInventory);
   const lvlCost = getLevelUpCost(inst.level);
   const ascCost = getAscensionCost(inst.stars);
+  const rigConfig = useMemo(() => characterRigRegistry.get(hero.id), [hero.id]);
+
+  const heroAccent = hero.id === 'nyxen' ? '#9B6BFF' : hero.assets.accentColor;
 
   const canLevel =
     inst.unlocked &&
@@ -83,199 +91,492 @@ export function HeroDetailScreen() {
       (eq) => EQUIPMENT_MAP[eq.templateId]?.slot === slot
     );
 
+  const triggerHeroVoice = () => {
+    AudioService.playUltimate();
+    setPoseTick((n) => n + 1);
+    setShowVoiceLine(true);
+    setTimeout(() => setShowVoiceLine(false), 2600);
+  };
+
+  const cycleHero = (delta: -1 | 1) => {
+    const idx = HEROES.findIndex((h) => h.id === hero.id);
+    const nextIdx = (idx + delta + HEROES.length) % HEROES.length;
+    setPickingSlot(null);
+    setShowVoiceLine(false);
+    openHeroDetail(HEROES[nextIdx].id);
+  };
+
+  const openSlotPicker = (slot: EquipmentSlot) => {
+    AudioService.playClick();
+    setTab('gear');
+    setPickingSlot((prev) => (prev === slot ? null : slot));
+  };
+
+  const getEquippedInfo = (slot: EquipmentSlot) => {
+    const eqId = inst.equipment[slot];
+    const equipped = save.equipmentInventory.find((i) => i.instanceId === eqId) ?? null;
+    const tpl = equipped ? EQUIPMENT_MAP[equipped.templateId] ?? null : null;
+    return { equipped, tpl };
+  };
+
+  const weaponInfo = getEquippedInfo('weapon');
+  const armorInfo = getEquippedInfo('armor');
+  const accessoryInfo = getEquippedInfo('accessory');
+  const ultSkill = hero.skills[0];
+
   return (
     <div
       style={{
         flex: 1,
+        minHeight: 0,
         display: 'flex',
         flexDirection: 'column',
-        background: `radial-gradient(circle at 50% 18%, ${hero.assets.accentColor}26 0%, #090B10 66%)`,
+        background: `radial-gradient(circle at 50% 16%, ${heroAccent}26 0%, #111C2C 34%, #090B10 72%)`,
         overflow: 'hidden',
       }}
     >
-      {/* Top Character Showcase */}
+      {/* =====================================================================
+          HERO STAGE: GRAND CENTERED ANIMATED PROTAGONIST + FLANKING GEAR SLOTS
+         ===================================================================== */}
       <div
         style={{
           position: 'relative',
-          height: 245,
+          height: 318,
           flexShrink: 0,
           overflow: 'hidden',
-          borderBottom: '1px solid rgba(216,178,102,0.3)',
+          borderBottom: '1.5px solid rgba(201, 164, 92, 0.42)',
+          background: `radial-gradient(ellipse at 50% 48%, ${heroAccent}22 0%, rgba(17, 28, 44, 0.52) 48%, rgba(9, 11, 16, 0.94) 100%)`,
         }}
       >
+        {/* Subtle ornate elven arch backdrop lines */}
+        <svg
+          viewBox="0 0 400 320"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'none',
+            opacity: 0.28,
+          }}
+        >
+          <path
+            d="M40 320 V120 Q200 10 360 120 V320"
+            fill="none"
+            stroke="#C9A45C"
+            strokeWidth="1.2"
+          />
+          <path
+            d="M62 320 V132 Q200 32 338 132 V320"
+            fill="none"
+            stroke={heroAccent}
+            strokeWidth="0.9"
+            strokeDasharray="4 6"
+          />
+        </svg>
+
+        {/* Top-Left Back Button */}
         <button
           type="button"
           onClick={() => navigate('heroes')}
           style={{
             position: 'absolute',
-            top: 10,
-            left: 12,
-            zIndex: 10,
+            top: 9,
+            left: 10,
+            zIndex: 14,
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 5,
-            padding: '6px 10px',
-            borderRadius: 10,
-            border: '1px solid rgba(216,178,102,0.4)',
-            background: 'rgba(9,14,26,0.86)',
-            color: '#f5d88e',
-            fontSize: 11.5,
+            gap: 4,
+            padding: '5px 9px',
+            borderRadius: 8,
+            border: '1px solid rgba(201, 164, 92, 0.48)',
+            background: 'rgba(9, 11, 16, 0.84)',
+            color: '#F1D28A',
+            fontSize: 11,
             fontWeight: 700,
             cursor: 'pointer',
           }}
         >
-          <IconBack size={14} />
+          <IconBack size={13} />
           Voltar
         </button>
 
-        {/* Hero identity overlay left */}
+        {/* Top-Right Showcase Shortcut (when hero has a live 2D skeletal rig) */}
+        {rigConfig && (
+          <button
+            type="button"
+            onClick={() => navigate('showcase')}
+            style={{
+              position: 'absolute',
+              top: 9,
+              right: 10,
+              zIndex: 14,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              padding: '5px 9px',
+              borderRadius: 8,
+              border: `1px solid ${heroAccent}88`,
+              background: 'rgba(9, 11, 16, 0.84)',
+              color: heroAccent === '#9B6BFF' ? '#C4B5FD' : '#F1D28A',
+              fontSize: 10,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            <IconSwords size={12} />
+            Showcase
+          </button>
+        )}
+
+        {/* Top-Center Hero Identity Crest (Rarity, Stars, Title, Name) */}
         <div
           style={{
             position: 'absolute',
-            left: 14,
-            bottom: 12,
-            zIndex: 8,
-            maxWidth: '52%',
+            top: 7,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 12,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            pointerEvents: 'none',
+            width: '58%',
           }}
         >
-          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 2 }}>
             <RarityBadge rarity={hero.rarity} />
             <FactionBadge faction={hero.faction} compact />
           </div>
-          <RarityStars stars={inst.stars} size={12} />
+          <RarityStars stars={inst.stars} size={11} />
+          <div
+            style={{
+              fontSize: 10,
+              color: '#C9A45C',
+              fontWeight: 600,
+              letterSpacing: '0.04em',
+              marginTop: 1,
+            }}
+          >
+            {hero.title} · {ptBR.classes[hero.heroClass]}
+          </div>
           <h2
             className="font-brand"
             style={{
-              margin: '2px 0 0',
-              fontSize: 22,
-              color: '#fff6de',
-              textShadow: '0 2px 12px rgba(0,0,0,0.9)',
+              margin: 0,
+              fontSize: 20,
+              lineHeight: 1.1,
+              color: '#EDE8DC',
+              textShadow: `0 2px 12px rgba(0, 0, 0, 0.95), 0 0 14px ${heroAccent}66`,
             }}
           >
             {hero.name}
           </h2>
-          <div style={{ fontSize: 11.5, color: '#cbd5e1' }}>
-            {hero.title} · {ptBR.classes[hero.heroClass]}
-          </div>
-          <div
-            style={{
-              marginTop: 5,
-              fontSize: 12,
-              fontWeight: 700,
-              color: '#f5d88e',
-            }}
-          >
-            Nv.{inst.level} · Poder {formatNumber(power)}
-          </div>
         </div>
 
-        {/* Full-body interactive 2.5D HD art right */}
-        <AnimatePresence>
-          {poseTick > 0 && (
-            <motion.div
-              key={`aura_${poseTick}`}
-              initial={{ scale: 0.4, opacity: 0.9 }}
-              animate={{ scale: 2.0, opacity: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.55 }}
+        {/* Left Flanking Real Equipment Column (Arma + Armadura) */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 10,
+            top: 76,
+            zIndex: 12,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+          }}
+        >
+          <FlankGearSlot
+            label="Arma"
+            icon={<IconSword size={20} />}
+            equippedName={weaponInfo.tpl?.name ?? null}
+            enhanceLevel={weaponInfo.equipped?.enhanceLevel ?? 0}
+            rarity={weaponInfo.tpl?.rarity ?? null}
+            active={tab === 'gear' && pickingSlot === 'weapon'}
+            onClick={() => openSlotPicker('weapon')}
+          />
+          <FlankGearSlot
+            label="Armadura"
+            icon={<IconShield size={20} />}
+            equippedName={armorInfo.tpl?.name ?? null}
+            enhanceLevel={armorInfo.equipped?.enhanceLevel ?? 0}
+            rarity={armorInfo.tpl?.rarity ?? null}
+            active={tab === 'gear' && pickingSlot === 'armor'}
+            onClick={() => openSlotPicker('armor')}
+          />
+        </div>
+
+        {/* Right Flanking Real Equipment & Ultimate Column (Acessório + Suprema) */}
+        <div
+          style={{
+            position: 'absolute',
+            right: 10,
+            top: 76,
+            zIndex: 12,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+          }}
+        >
+          <FlankGearSlot
+            label="Acessório"
+            icon={<IconCrystal size={20} />}
+            equippedName={accessoryInfo.tpl?.name ?? null}
+            enhanceLevel={accessoryInfo.equipped?.enhanceLevel ?? 0}
+            rarity={accessoryInfo.tpl?.rarity ?? null}
+            active={tab === 'gear' && pickingSlot === 'accessory'}
+            onClick={() => openSlotPicker('accessory')}
+          />
+          <FlankGearSlot
+            label="Suprema"
+            icon={<IconMagic size={20} />}
+            equippedName={ultSkill.name}
+            enhanceLevel={inst.skillLevel}
+            rarity={hero.rarity}
+            active={tab === 'skills'}
+            accentOverride={heroAccent}
+            badgePrefix="Nv."
+            onClick={() => {
+              AudioService.playClick();
+              setTab('skills');
+              setPickingSlot(null);
+            }}
+          />
+        </div>
+
+        {/* Hero Prev / Next Navigation Arrows */}
+        <button
+          type="button"
+          aria-label="Herói anterior"
+          onClick={() => cycleHero(-1)}
+          style={{
+            position: 'absolute',
+            left: 12,
+            bottom: 14,
+            zIndex: 13,
+            width: 30,
+            height: 30,
+            borderRadius: 8,
+            border: '1px solid rgba(201, 164, 92, 0.45)',
+            background: 'rgba(9, 11, 16, 0.82)',
+            color: '#F1D28A',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+          }}
+        >
+          <IconBack size={14} />
+        </button>
+
+        <button
+          type="button"
+          aria-label="Próximo herói"
+          onClick={() => cycleHero(1)}
+          style={{
+            position: 'absolute',
+            right: 12,
+            bottom: 14,
+            zIndex: 13,
+            width: 30,
+            height: 30,
+            borderRadius: 8,
+            border: '1px solid rgba(201, 164, 92, 0.45)',
+            background: 'rgba(9, 11, 16, 0.82)',
+            color: '#F1D28A',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+          }}
+        >
+          <IconChevronRight size={14} />
+        </button>
+
+        {/* CENTER PROTAGONIST: LIVE 2D SKELETAL PHASER STAGE (NYXEN & AUREN) OR 2.5D ILLUSTRATION */}
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            bottom: 0,
+            transform: 'translateX(-50%)',
+            width: 248,
+            height: 256,
+            zIndex: 6,
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'center',
+          }}
+        >
+          {rigConfig ? (
+            <HeroStageCanvas
+              key={rigConfig.id}
+              rigConfig={rigConfig}
+              onDemoTrigger={() => triggerHeroVoice()}
+            />
+          ) : (
+            <motion.img
+              key={`${hero.id}_${poseTick}`}
+              onClick={triggerHeroVoice}
+              initial={poseTick > 0 ? { scale: 1, y: 0 } : { opacity: 0, scale: 0.94 }}
+              animate={
+                poseTick > 0
+                  ? { y: [0, -16, 0], scale: [1, 1.07, 0.98, 1], opacity: 1 }
+                  : { opacity: 1, y: [0, -6, 0] }
+              }
+              transition={
+                poseTick > 0
+                  ? { duration: 0.46, ease: 'easeOut' }
+                  : { opacity: { duration: 0.3 }, y: { duration: 3.1, repeat: Infinity, ease: 'easeInOut' } }
+              }
+              src={hero.assets.fullBody}
+              alt={hero.name}
               style={{
-                position: 'absolute',
-                right: 36,
-                bottom: 52,
-                width: 120,
-                height: 120,
-                borderRadius: '50%',
-                border: `2.5px solid ${hero.assets.accentColor}`,
-                boxShadow: `0 0 28px ${hero.assets.accentColor}`,
-                pointerEvents: 'none',
-                zIndex: 3,
+                height: 238,
+                width: 'auto',
+                objectFit: 'contain',
+                filter: `drop-shadow(0 12px 24px rgba(0, 0, 0, 0.82)) drop-shadow(0 0 14px ${heroAccent}44)`,
+                cursor: 'pointer',
               }}
             />
           )}
-        </AnimatePresence>
+        </div>
 
-        <AnimatePresence>
-          {showVoiceLine && (
+        {/* Tap Hint / Voiced Quote Banner */}
+        <AnimatePresence mode="wait">
+          {showVoiceLine ? (
             <motion.div
               key={`quote_${poseTick}`}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
+              exit={{ opacity: 0, y: 4 }}
               style={{
                 position: 'absolute',
-                top: 46,
-                left: 12,
-                maxWidth: '56%',
-                padding: '6px 9px',
-                borderRadius: 10,
-                background: 'rgba(9,14,26,0.9)',
-                border: `1px solid ${hero.assets.accentColor}`,
+                bottom: 10,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 15,
+                maxWidth: '72%',
+                padding: '5px 11px',
+                borderRadius: 9,
+                background: 'rgba(9, 11, 16, 0.92)',
+                border: `1px solid ${heroAccent}`,
+                boxShadow: `0 6px 20px rgba(0,0,0,0.75), 0 0 12px ${heroAccent}33`,
                 fontSize: 10.5,
                 fontStyle: 'italic',
-                color: '#fae2a3',
-                zIndex: 12,
+                color: '#EDE8DC',
+                textAlign: 'center',
+                pointerEvents: 'none',
               }}
             >
               “{hero.quote}”
             </motion.div>
+          ) : (
+            <div
+              key="tap_hint"
+              style={{
+                position: 'absolute',
+                bottom: 6,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 11,
+                padding: '2px 9px',
+                borderRadius: 99,
+                background: 'rgba(9, 11, 16, 0.65)',
+                border: '1px solid rgba(201, 164, 92, 0.24)',
+                fontSize: 9,
+                color: '#8993A5',
+                whiteSpace: 'nowrap',
+                pointerEvents: 'none',
+              }}
+            >
+              {rigConfig ? 'Toque no herói para demonstrar ataque' : 'Toque no herói para interagir'}
+            </div>
           )}
         </AnimatePresence>
-
-        <motion.img
-          key={`${hero.id}_${poseTick}`}
-          onClick={triggerHeroPose}
-          initial={poseTick > 0 ? { scale: 1, y: 0 } : { opacity: 0, x: 24 }}
-          animate={
-            poseTick > 0
-              ? {
-                  y: [0, -20, 0],
-                  scale: [1, 1.1, 0.98, 1],
-                  rotate: [0, -5, 3, 0],
-                  opacity: 1,
-                }
-              : { opacity: 1, x: 0, y: [0, -6, 0] }
-          }
-          transition={
-            poseTick > 0
-              ? { duration: 0.48, ease: 'easeOut' }
-              : {
-                  opacity: { duration: 0.35 },
-                  x: { duration: 0.35 },
-                  y: { duration: 3.2, repeat: Infinity, ease: 'easeInOut' },
-                }
-          }
-          src={hero.assets.fullBody}
-          alt={hero.name}
-          style={{
-            position: 'absolute',
-            right: 8,
-            bottom: -4,
-            height: 240,
-            width: 'auto',
-            objectFit: 'contain',
-            filter: `drop-shadow(0 10px 22px rgba(0,0,0,0.75))`,
-            cursor: 'pointer',
-            zIndex: 4,
-          }}
-        />
       </div>
 
-      {/* Tabs */}
+      {/* =====================================================================
+          COMPACT POWER & CORE ATTRIBUTES BAR (INSPIRED BY REFERENCE LAYOUT)
+         ===================================================================== */}
+      <div
+        style={{
+          padding: '7px 12px',
+          background:
+            'linear-gradient(180deg, rgba(17, 28, 44, 0.96) 0%, rgba(9, 11, 16, 0.98) 100%)',
+          borderBottom: '1px solid rgba(201, 164, 92, 0.34)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          flexShrink: 0,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span
+            className="font-display"
+            style={{
+              fontSize: 11.5,
+              fontWeight: 700,
+              color: '#EDE8DC',
+              padding: '2px 7px',
+              borderRadius: 6,
+              background: 'rgba(201, 164, 92, 0.16)',
+              border: '1px solid rgba(201, 164, 92, 0.4)',
+            }}
+          >
+            Nv.{inst.level}
+          </span>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 3,
+              fontSize: 13.5,
+              fontWeight: 800,
+              color: '#F1D28A',
+            }}
+          >
+            <IconBolt size={13} color="#F1D28A" />
+            {formatNumber(power)}
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 10.5, color: '#CBD5E1' }}>
+          <span>
+            <strong style={{ color: '#6EE7B7' }}>HP</strong> {formatNumber(stats.hp)}
+          </span>
+          <span>
+            <strong style={{ color: '#F1D28A' }}>ATQ</strong> {formatNumber(stats.atk)}
+          </span>
+          <span>
+            <strong style={{ color: '#93C5FD' }}>DEF</strong> {formatNumber(stats.def)}
+          </span>
+        </div>
+      </div>
+
+      {/* =====================================================================
+          BOTTOM SECTION TABS (EVOLUÇÃO · HABILIDADES · EQUIPAMENTOS · HISTÓRIA)
+         ===================================================================== */}
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: 4,
-          padding: '8px 12px',
-          background: 'rgba(10, 15, 28, 0.9)',
-          borderBottom: '1px solid rgba(216,178,102,0.2)',
+          gap: 5,
+          padding: '7px 10px',
+          background: 'rgba(9, 11, 16, 0.92)',
+          borderBottom: '1px solid rgba(201, 164, 92, 0.2)',
+          flexShrink: 0,
         }}
       >
         {(
           [
             ['stats', 'Evolução'],
             ['skills', 'Habilidades'],
-            ['gear', 'Equipar'],
+            ['gear', 'Equipamentos'],
             ['lore', 'História'],
           ] as [DetailTab, string][]
         ).map(([id, label]) => (
@@ -283,21 +584,24 @@ export function HeroDetailScreen() {
             key={id}
             type="button"
             onClick={() => {
+              AudioService.playClick();
               setTab(id);
-              setPickingSlot(null);
+              if (id !== 'gear') setPickingSlot(null);
             }}
             className="font-display"
             style={{
-              padding: '7px 4px',
-              borderRadius: 9,
+              padding: '6px 3px',
+              borderRadius: 8,
               border:
                 tab === id
-                  ? '1px solid #f5d88e'
-                  : '1px solid transparent',
+                  ? '1px solid #F1D28A'
+                  : '1px solid rgba(201, 164, 92, 0.2)',
               background:
-                tab === id ? 'rgba(216,178,102,0.2)' : 'transparent',
-              color: tab === id ? '#fae2a3' : '#9eb0cb',
-              fontSize: 11,
+                tab === id
+                  ? 'linear-gradient(180deg, rgba(201,164,92,0.28) 0%, rgba(17,28,44,0.92) 100%)'
+                  : 'rgba(14, 20, 31, 0.72)',
+              color: tab === id ? '#F1D28A' : '#8993A5',
+              fontSize: 10.5,
               fontWeight: 700,
               cursor: 'pointer',
             }}
@@ -307,63 +611,64 @@ export function HeroDetailScreen() {
         ))}
       </div>
 
-      {/* Scrollable Tab Body */}
-      <div className="scroll-fantasy" style={{ flex: 1, padding: '12px 14px 18px' }}>
+      {/* Scrollable Tab Content */}
+      <div className="scroll-fantasy" style={{ flex: 1, minHeight: 0, padding: '10px 12px 16px' }}>
         {!inst.unlocked && (
-          <OrnatePanel style={{ padding: 14, marginBottom: 12, textAlign: 'center' }}>
-            <div style={{ fontSize: 12.5, color: '#f5d88e', fontWeight: 700, marginBottom: 6 }}>
+          <OrnatePanel style={{ padding: 12, marginBottom: 10, textAlign: 'center' }}>
+            <div style={{ fontSize: 12, color: '#F1D28A', fontWeight: 700, marginBottom: 4 }}>
               Herói ainda não despertado
             </div>
-            <div style={{ fontSize: 11.5, color: '#9eb0cb', marginBottom: 10 }}>
+            <div style={{ fontSize: 11, color: '#8993A5', marginBottom: 9 }}>
               Visite o Altar das Almas para invocar {hero.name} e desbloquear sua evolução.
             </div>
             <FantasyButton size="sm" variant="astral" onClick={() => navigate('summon')}>
-              <IconMagic size={14} />
+              <IconMagic size={13} />
               Ir ao Altar das Almas
             </FantasyButton>
           </OrnatePanel>
         )}
 
         {tab === 'stats' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <OrnatePanel style={{ padding: 12 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
-                <StatRow label="Vida (HP)" value={formatNumber(stats.hp)} />
-                <StatRow label="Ataque (ATQ)" value={formatNumber(stats.atk)} />
-                <StatRow label="Defesa (DEF)" value={formatNumber(stats.def)} />
-                <StatRow label="Velocidade" value={String(stats.spd)} />
-                <StatRow label="Taxa Crítica" value={`${Math.round(stats.critRate * 100)}%`} />
-                <StatRow label="Linha Ideal" value={hero.recommendedRow === 'front' ? 'Frontal' : 'Traseira'} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {/* Compact Full Attributes Grid */}
+            <OrnatePanel style={{ padding: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+                <StatPill label="Vida" value={formatNumber(stats.hp)} />
+                <StatPill label="Ataque" value={formatNumber(stats.atk)} />
+                <StatPill label="Defesa" value={formatNumber(stats.def)} />
+                <StatPill label="Velocidade" value={String(stats.spd)} />
+                <StatPill label="Crítico" value={`${Math.round(stats.critRate * 100)}%`} />
+                <StatPill label="Linha" value={hero.recommendedRow === 'front' ? 'Frontal' : 'Traseira'} />
               </div>
             </OrnatePanel>
 
             {/* Level Up Panel */}
-            <OrnatePanel style={{ padding: 12 }}>
+            <OrnatePanel style={{ padding: 11 }}>
               <div
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  marginBottom: 8,
+                  marginBottom: 7,
                 }}
               >
-                <span className="font-display" style={{ fontSize: 13, color: '#f5d88e' }}>
+                <span className="font-display" style={{ fontSize: 12.5, color: '#F1D28A' }}>
                   Subir Nível ({inst.level} → {inst.level + 1})
                 </span>
-                <span style={{ fontSize: 11, color: '#9eb0cb' }}>
+                <span style={{ fontSize: 10.5, color: '#8993A5' }}>
                   EXP: {formatNumber(save.resources.heroExp)}
                 </span>
               </div>
-              <div style={{ display: 'flex', gap: 10, fontSize: 11.5, marginBottom: 10, color: '#EDE8DC' }}>
+              <div style={{ display: 'flex', gap: 10, fontSize: 11, marginBottom: 9, color: '#EDE8DC' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <IconCoin size={13} color="#F1D28A" /> {formatNumber(lvlCost.gold)}
+                  <IconCoin size={12} color="#F1D28A" /> {formatNumber(lvlCost.gold)}
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <IconMagic size={13} color="#4EA8FF" /> {formatNumber(lvlCost.heroExp)} EXP
+                  <IconMagic size={12} color="#4EA8FF" /> {formatNumber(lvlCost.heroExp)} EXP
                 </span>
                 {lvlCost.soulEssence > 0 && (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <IconEssence size={13} color="#2EC492" /> {lvlCost.soulEssence} Ess.
+                    <IconEssence size={12} color="#2EC492" /> {lvlCost.soulEssence} Ess.
                   </span>
                 )}
               </div>
@@ -372,29 +677,29 @@ export function HeroDetailScreen() {
                 onClick={() => levelUpHero(hero.id)}
                 style={{ width: '100%' }}
               >
-                <IconUpgrade size={15} />
+                <IconUpgrade size={14} />
                 Evoluir Herói
               </FantasyButton>
             </OrnatePanel>
 
-            {/* Ascension Panel */}
-            <OrnatePanel style={{ padding: 12 }}>
+            {/* Star Ascension Panel */}
+            <OrnatePanel style={{ padding: 11 }}>
               <div
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  marginBottom: 6,
+                  marginBottom: 5,
                 }}
               >
-                <span className="font-display" style={{ fontSize: 13, color: '#f5d88e' }}>
+                <span className="font-display" style={{ fontSize: 12.5, color: '#F1D28A' }}>
                   Ascensão de Estrelas ({inst.stars}/5 ★)
                 </span>
-                <span style={{ fontSize: 11, color: '#d8b4fe' }}>
+                <span style={{ fontSize: 10.5, color: '#C4B5FD' }}>
                   Fragmentos: {inst.shards}/{ascCost.shards}
                 </span>
               </div>
-              <div style={{ fontSize: 11, color: '#9eb0cb', marginBottom: 10 }}>
+              <div style={{ fontSize: 10.5, color: '#8993A5', marginBottom: 9 }}>
                 Cada estrela eleva +16% todos os atributos base. Obtenha fragmentos no Altar das Almas.
               </div>
               <FantasyButton
@@ -413,10 +718,10 @@ export function HeroDetailScreen() {
         )}
 
         {tab === 'skills' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 12, color: '#cbd5e1' }}>
-                Nível das Habilidades: <strong style={{ color: '#f5d88e' }}>Nv.{inst.skillLevel}</strong>
+              <span style={{ fontSize: 11.5, color: '#CBD5E1' }}>
+                Nível das Habilidades: <strong style={{ color: '#F1D28A' }}>Nv.{inst.skillLevel}</strong>
               </span>
               <FantasyButton
                 size="sm"
@@ -429,7 +734,7 @@ export function HeroDetailScreen() {
             </div>
 
             {hero.skills.map((sk) => (
-              <OrnatePanel key={sk.id} style={{ padding: 12 }}>
+              <OrnatePanel key={sk.id} style={{ padding: 11 }}>
                 <div
                   style={{
                     display: 'flex',
@@ -438,24 +743,24 @@ export function HeroDetailScreen() {
                     marginBottom: 4,
                   }}
                 >
-                  <span className="font-display" style={{ fontSize: 13.5, color: sk.vfxColor, fontWeight: 700 }}>
+                  <span className="font-display" style={{ fontSize: 13, color: sk.vfxColor, fontWeight: 700 }}>
                     {sk.name}
                   </span>
                   <span
                     style={{
-                      fontSize: 10,
+                      fontSize: 9.5,
                       fontWeight: 700,
                       padding: '2px 7px',
                       borderRadius: 6,
                       background: 'rgba(255,255,255,0.08)',
-                      color: '#f4ecdc',
+                      color: '#EDE8DC',
                       textTransform: 'uppercase',
                     }}
                   >
                     {sk.type === 'ultimate' ? 'Suprema' : sk.type === 'active' ? 'Ativa' : 'Passiva'}
                   </span>
                 </div>
-                <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: '#d7e3f4' }}>
+                <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.5, color: '#CBD5E1' }}>
                   {sk.description}
                 </p>
               </OrnatePanel>
@@ -464,7 +769,7 @@ export function HeroDetailScreen() {
         )}
 
         {tab === 'gear' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             {(['weapon', 'armor', 'accessory'] as EquipmentSlot[]).map((slot) => {
               const eqId = inst.equipment[slot];
               const equipped = save.equipmentInventory.find((i) => i.instanceId === eqId);
@@ -474,31 +779,49 @@ export function HeroDetailScreen() {
               const Icon = slot === 'weapon' ? IconSword : slot === 'armor' ? IconShield : IconCrystal;
 
               return (
-                <OrnatePanel key={slot} style={{ padding: 12 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <OrnatePanel
+                  key={slot}
+                  style={{
+                    padding: 11,
+                    borderColor:
+                      pickingSlot === slot ? '#F1D28A' : 'rgba(201, 164, 92, 0.45)',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
                       <div
                         style={{
-                          width: 38,
-                          height: 38,
-                          borderRadius: 10,
-                          background: 'rgba(216,178,102,0.14)',
-                          border: '1px solid rgba(216,178,102,0.45)',
+                          width: 36,
+                          height: 36,
+                          borderRadius: 9,
+                          background: 'rgba(201, 164, 92, 0.14)',
+                          border: `1.5px solid ${tpl ? RARITY_BORDER[tpl.rarity] : 'rgba(201, 164, 92, 0.4)'}`,
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          color: '#f5d88e',
+                          color: tpl ? RARITY_BORDER[tpl.rarity] : '#C9A45C',
+                          flexShrink: 0,
                         }}
                       >
-                        <Icon size={18} />
+                        <Icon size={17} />
                       </div>
-                      <div>
-                        <div style={{ fontSize: 10.5, color: '#9eb0cb' }}>{ptBR.slots[slot]}</div>
-                        <div className="font-display" style={{ fontSize: 13, fontWeight: 700 }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 10, color: '#8993A5' }}>{ptBR.slots[slot]}</div>
+                        <div
+                          className="font-display"
+                          style={{
+                            fontSize: 12.5,
+                            fontWeight: 700,
+                            color: '#EDE8DC',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
                           {tpl ? `${tpl.name} +${equipped!.enhanceLevel}` : 'Espaço Vazio'}
                         </div>
                         {bonus && (
-                          <div style={{ fontSize: 10.5, color: '#4ade80' }}>
+                          <div style={{ fontSize: 10, color: '#6EE7B7' }}>
                             {bonus.atk ? `+${bonus.atk} ATQ ` : ''}
                             {bonus.hp ? `+${bonus.hp} Vida ` : ''}
                             {bonus.def ? `+${bonus.def} DEF ` : ''}
@@ -508,7 +831,7 @@ export function HeroDetailScreen() {
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: 6 }}>
+                    <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
                       {equipped && (
                         <FantasyButton
                           size="sm"
@@ -528,11 +851,19 @@ export function HeroDetailScreen() {
                     </div>
                   </div>
 
-                  {/* Available items drawer for this slot */}
                   {pickingSlot === slot && (
-                    <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(216,178,102,0.2)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div
+                      style={{
+                        marginTop: 9,
+                        paddingTop: 9,
+                        borderTop: '1px solid rgba(201, 164, 92, 0.22)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                      }}
+                    >
                       {slotItems(slot).length === 0 ? (
-                        <div style={{ fontSize: 11.5, color: '#9eb0cb' }}>
+                        <div style={{ fontSize: 11, color: '#8993A5' }}>
                           Nenhum item deste tipo na mochila. Vença fases ou colete o Baú AFK!
                         </div>
                       ) : (
@@ -548,21 +879,21 @@ export function HeroDetailScreen() {
                                 justifyContent: 'space-between',
                                 alignItems: 'center',
                                 padding: '7px 9px',
-                                borderRadius: 10,
-                                background: 'rgba(7,11,20,0.75)',
-                                border: '1px solid rgba(216,178,102,0.25)',
+                                borderRadius: 9,
+                                background: 'rgba(9, 11, 16, 0.8)',
+                                border: `1px solid ${RARITY_BORDER[ctpl.rarity]}55`,
                               }}
                             >
                               <div>
-                                <div style={{ fontSize: 12, fontWeight: 700 }}>
+                                <div style={{ fontSize: 11.5, fontWeight: 700, color: '#EDE8DC' }}>
                                   {ctpl.name} +{cand.enhanceLevel}{' '}
                                   {cand.equippedByHeroId && (
-                                    <span style={{ fontSize: 10, color: '#fbbf24' }}>
+                                    <span style={{ fontSize: 9.5, color: '#F1D28A' }}>
                                       (em {HERO_MAP[cand.equippedByHeroId]?.name})
                                     </span>
                                   )}
                                 </div>
-                                <div style={{ fontSize: 10.5, color: '#a7f3d0' }}>
+                                <div style={{ fontSize: 10, color: '#6EE7B7' }}>
                                   {cstats.atk ? `+${cstats.atk} ATQ ` : ''}
                                   {cstats.hp ? `+${cstats.hp} Vida ` : ''}
                                   {cstats.def ? `+${cstats.def} DEF ` : ''}
@@ -592,31 +923,31 @@ export function HeroDetailScreen() {
         )}
 
         {tab === 'lore' && (
-          <OrnatePanel style={{ padding: 14 }}>
+          <OrnatePanel style={{ padding: 13 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#F1D28A', marginBottom: 8 }}>
-              <IconBook size={16} />
-              <span className="font-display" style={{ fontSize: 13.5, fontWeight: 700 }}>
+              <IconBook size={15} />
+              <span className="font-display" style={{ fontSize: 13, fontWeight: 700 }}>
                 Crônica da Alma
               </span>
             </div>
             <blockquote
               style={{
-                margin: '0 0 12px',
-                padding: '8px 12px',
-                borderLeft: `3px solid ${hero.assets.accentColor}`,
-                background: 'rgba(7,11,20,0.65)',
-                borderRadius: '0 10px 10px 0',
+                margin: '0 0 11px',
+                padding: '8px 11px',
+                borderLeft: `3px solid ${heroAccent}`,
+                background: 'rgba(9, 11, 16, 0.72)',
+                borderRadius: '0 9px 9px 0',
                 fontStyle: 'italic',
-                fontSize: 12.5,
-                color: '#fae2a3',
+                fontSize: 12,
+                color: '#F1D28A',
               }}
             >
               “{hero.quote}”
             </blockquote>
-            <p style={{ margin: '0 0 10px', fontSize: 12.5, lineHeight: 1.6, color: '#d7e3f4' }}>
+            <p style={{ margin: '0 0 9px', fontSize: 12, lineHeight: 1.6, color: '#CBD5E1' }}>
               {hero.lore}
             </p>
-            <div style={{ fontSize: 11.5, color: '#9eb0cb' }}>
+            <div style={{ fontSize: 11, color: '#8993A5' }}>
               <strong>Personalidade:</strong> {hero.personality}
             </div>
           </OrnatePanel>
@@ -626,20 +957,114 @@ export function HeroDetailScreen() {
   );
 }
 
-function StatRow({ label, value }: { label: string; value: string }) {
+function FlankGearSlot({
+  label,
+  icon,
+  equippedName,
+  enhanceLevel,
+  rarity,
+  active,
+  accentOverride,
+  badgePrefix = '+',
+  onClick,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  equippedName: string | null;
+  enhanceLevel: number;
+  rarity: Rarity | null;
+  active: boolean;
+  accentOverride?: string;
+  badgePrefix?: string;
+  onClick: () => void;
+}) {
+  const borderCol = active
+    ? '#F1D28A'
+    : accentOverride
+      ? accentOverride
+      : rarity
+        ? RARITY_BORDER[rarity]
+        : 'rgba(201, 164, 92, 0.42)';
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={equippedName ? `${label}: ${equippedName}` : `Equipar ${label}`}
+      style={{
+        position: 'relative',
+        width: 56,
+        height: 58,
+        borderRadius: 11,
+        border: `1.5px solid ${borderCol}`,
+        background:
+          'linear-gradient(180deg, rgba(17, 28, 44, 0.9) 0%, rgba(9, 11, 16, 0.95) 100%)',
+        color: rarity || accentOverride ? borderCol : '#8993A5',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 3,
+        cursor: 'pointer',
+        boxShadow: active
+          ? `0 0 16px ${borderCol}66, inset 0 1px 0 rgba(241, 210, 138, 0.35)`
+          : '0 6px 16px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(241, 210, 138, 0.16)',
+        padding: 4,
+      }}
+    >
+      {icon}
+      <span
+        className="font-display"
+        style={{
+          fontSize: 8.5,
+          fontWeight: 700,
+          color: equippedName ? '#EDE8DC' : '#8993A5',
+          letterSpacing: '0.03em',
+          lineHeight: 1,
+        }}
+      >
+        {label}
+      </span>
+      {equippedName && (
+        <span
+          style={{
+            position: 'absolute',
+            top: -5,
+            right: -5,
+            padding: '1px 5px',
+            borderRadius: 6,
+            background: '#090B10',
+            border: `1px solid ${borderCol}`,
+            color: '#F1D28A',
+            fontSize: 8.5,
+            fontWeight: 800,
+            lineHeight: 1.2,
+          }}
+        >
+          {badgePrefix}
+          {enhanceLevel}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function StatPill({ label, value }: { label: string; value: string }) {
   return (
     <div
       style={{
+        padding: '5px 7px',
+        borderRadius: 8,
+        background: 'rgba(9, 11, 16, 0.78)',
+        border: '1px solid rgba(201, 164, 92, 0.2)',
         display: 'flex',
-        justifyContent: 'space-between',
-        padding: '6px 9px',
-        borderRadius: 9,
-        background: 'rgba(7, 11, 20, 0.72)',
-        fontSize: 12,
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 1,
       }}
     >
-      <span style={{ color: '#9eb0cb' }}>{label}</span>
-      <strong style={{ color: '#f4ecdc' }}>{value}</strong>
+      <span style={{ fontSize: 9.5, color: '#8993A5' }}>{label}</span>
+      <strong style={{ fontSize: 11.5, color: '#EDE8DC' }}>{value}</strong>
     </div>
   );
 }

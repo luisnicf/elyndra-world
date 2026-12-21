@@ -23,7 +23,6 @@ class EmbeddedHeroStageScene extends Phaser.Scene {
   private motes: { arc: Phaser.GameObjects.Arc; bx: number; by: number; spd: number; ph: number }[] = [];
 
   private readonly stageW = 340;
-  private readonly stageH = 340;
   private readonly groundY = 308;
 
   constructor() {
