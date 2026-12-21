@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ArrowLeft,
-  ArrowUpCircle,
-  Sparkles,
-  BookOpen,
-  Shield,
-  Sword,
-  Gem,
-  Star,
-  Coins,
-  Flame,
-} from 'lucide-react';
+  IconBack,
+  IconUpgrade,
+  IconMagic,
+  IconBook,
+  IconShield,
+  IconSword,
+  IconCrystal,
+  IconStar,
+  IconCoin,
+  IconEssence,
+} from '@/components/ui/ElyndraIcons';
 import { EQUIPMENT_MAP } from '@/data/equipment/equipment';
 import { HERO_MAP } from '@/data/heroes/heroes';
 import { ptBR } from '@/i18n/pt-BR';
@@ -89,7 +89,7 @@ export function HeroDetailScreen() {
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
-        background: `radial-gradient(circle at 50% 18%, ${hero.assets.accentColor}2c 0%, #070b14 64%)`,
+        background: `radial-gradient(circle at 50% 18%, ${hero.assets.accentColor}26 0%, #090B10 66%)`,
         overflow: 'hidden',
       }}
     >
@@ -124,7 +124,7 @@ export function HeroDetailScreen() {
             cursor: 'pointer',
           }}
         >
-          <ArrowLeft size={14} />
+          <IconBack size={14} />
           Voltar
         </button>
 
@@ -318,7 +318,7 @@ export function HeroDetailScreen() {
               Visite o Altar das Almas para invocar {hero.name} e desbloquear sua evolução.
             </div>
             <FantasyButton size="sm" variant="astral" onClick={() => navigate('summon')}>
-              <Sparkles size={14} />
+              <IconMagic size={14} />
               Ir ao Altar das Almas
             </FantasyButton>
           </OrnatePanel>
@@ -354,16 +354,16 @@ export function HeroDetailScreen() {
                   EXP: {formatNumber(save.resources.heroExp)}
                 </span>
               </div>
-              <div style={{ display: 'flex', gap: 10, fontSize: 11.5, marginBottom: 10, color: '#cbd5e1' }}>
+              <div style={{ display: 'flex', gap: 10, fontSize: 11.5, marginBottom: 10, color: '#EDE8DC' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <Coins size={13} color="#f5d88e" /> {formatNumber(lvlCost.gold)}
+                  <IconCoin size={13} color="#F1D28A" /> {formatNumber(lvlCost.gold)}
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <Sparkles size={13} color="#7dd3fc" /> {formatNumber(lvlCost.heroExp)} EXP
+                  <IconMagic size={13} color="#4EA8FF" /> {formatNumber(lvlCost.heroExp)} EXP
                 </span>
                 {lvlCost.soulEssence > 0 && (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <Flame size={13} color="#34d399" /> {lvlCost.soulEssence} Ess.
+                    <IconEssence size={13} color="#2EC492" /> {lvlCost.soulEssence} Ess.
                   </span>
                 )}
               </div>
@@ -372,7 +372,7 @@ export function HeroDetailScreen() {
                 onClick={() => levelUpHero(hero.id)}
                 style={{ width: '100%' }}
               >
-                <ArrowUpCircle size={15} />
+                <IconUpgrade size={15} />
                 Evoluir Herói
               </FantasyButton>
             </OrnatePanel>
@@ -403,7 +403,7 @@ export function HeroDetailScreen() {
                 onClick={() => ascendHero(hero.id)}
                 style={{ width: '100%' }}
               >
-                <Star size={14} />
+                <IconStar size={14} />
                 {inst.stars >= 5
                   ? 'Ascensão Máxima'
                   : `Ascender (${ascCost.shards} Frag · ${ascCost.soulEssence} Ess)`}
@@ -471,7 +471,7 @@ export function HeroDetailScreen() {
               const tpl = equipped ? EQUIPMENT_MAP[equipped.templateId] : null;
               const bonus = equipped ? getEquipmentStats(equipped) : null;
 
-              const Icon = slot === 'weapon' ? Sword : slot === 'armor' ? Shield : Gem;
+              const Icon = slot === 'weapon' ? IconSword : slot === 'armor' ? IconShield : IconCrystal;
 
               return (
                 <OrnatePanel key={slot} style={{ padding: 12 }}>
@@ -593,8 +593,8 @@ export function HeroDetailScreen() {
 
         {tab === 'lore' && (
           <OrnatePanel style={{ padding: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#f5d88e', marginBottom: 8 }}>
-              <BookOpen size={16} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#F1D28A', marginBottom: 8 }}>
+              <IconBook size={16} />
               <span className="font-display" style={{ fontSize: 13.5, fontWeight: 700 }}>
                 Crônica da Alma
               </span>

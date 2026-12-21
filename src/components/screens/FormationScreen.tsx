@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Swords, Wand2, Zap, Sparkles, Shield } from 'lucide-react';
+import {
+  IconBack,
+  IconSwords,
+  IconWand,
+  IconBolt,
+  IconMagic,
+  IconShield,
+} from '@/components/ui/ElyndraIcons';
 import { ENEMY_MAP } from '@/data/enemies/enemies';
 import { HEROES, HERO_MAP } from '@/data/heroes/heroes';
 import { ALL_STAGES, STAGE_MAP } from '@/data/stages/campaign';
@@ -89,17 +96,17 @@ export function FormationScreen() {
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
-        background: '#17110d',
+        background: '#090B10',
       }}
     >
-      {/* UPPER 56%: LIVE 2.5D BATTLEFIELD PREPARATION STAGE (Screenshot #6!) */}
+      {/* UPPER 56%: LIVE 2.5D BATTLEFIELD PREPARATION STAGE */}
       <div
         style={{
           position: 'relative',
           flex: 1.18,
           minHeight: 280,
           overflow: 'hidden',
-          borderBottom: '3px solid #9c7444',
+          borderBottom: '2px solid #C9A45C',
         }}
       >
         <img
@@ -152,7 +159,7 @@ export function FormationScreen() {
                 textShadow: '0 2px 6px #000',
               }}
             >
-              <Zap size={14} fill="#ffd86b" />
+              <IconBolt size={14} color="#F1D28A" />
               {formatNumber(teamPower)}
             </div>
 
@@ -160,7 +167,7 @@ export function FormationScreen() {
               className="font-brand"
               style={{
                 fontSize: 18,
-                color: '#fff3d1',
+                color: '#EDE8DC',
                 textShadow: '0 2px 8px #000',
               }}
             >
@@ -174,11 +181,11 @@ export function FormationScreen() {
                 gap: 4,
                 fontSize: 15,
                 fontWeight: 900,
-                color: '#fca5a5',
+                color: '#f87171',
                 textShadow: '0 2px 6px #000',
               }}
             >
-              <Zap size={14} fill="#fca5a5" />
+              <IconBolt size={14} color="#f87171" />
               {formatNumber(stage.recommendedPower)}
             </div>
           </div>
@@ -188,11 +195,11 @@ export function FormationScreen() {
               display: 'inline-block',
               marginTop: 4,
               padding: '3px 12px',
-              borderRadius: 99,
-              background: 'rgba(20, 13, 9, 0.78)',
-              border: '1px solid rgba(224, 182, 92, 0.48)',
+              borderRadius: 8,
+              background: 'rgba(9, 11, 16, 0.84)',
+              border: '1px solid rgba(201, 164, 92, 0.55)',
               fontSize: 11,
-              color: '#fff4dc',
+              color: '#EDE8DC',
               fontWeight: 700,
             }}
           >
@@ -207,16 +214,16 @@ export function FormationScreen() {
                 alignItems: 'center',
                 gap: 4,
                 padding: '2px 9px',
-                borderRadius: 99,
-                background: 'rgba(22, 101, 52, 0.85)',
-                border: '1px solid #6ee7b7',
-                color: '#d1fae5',
+                borderRadius: 8,
+                background: 'rgba(17, 28, 44, 0.9)',
+                border: '1px solid #4EA8FF',
+                color: '#90D5FF',
                 fontSize: 10,
                 fontWeight: 700,
                 marginLeft: 6,
               }}
             >
-              <Sparkles size={11} />
+              <IconMagic size={11} color="#4EA8FF" />
               {synergy.label}: {synergy.description}
             </div>
           )}
@@ -405,9 +412,9 @@ export function FormationScreen() {
         })}
       </div>
 
-      {/* LOWER 44%: WARM PARCHMENT HERO ROSTER DRAWER + CRYSTAL "BATALHA" CTA */}
+      {/* LOWER 44%: OBSIDIAN-GOLD HERO ROSTER DRAWER + GILDED "BATALHA" CTA */}
       <div
-        className="parchment-surface"
+        className="obsidian-surface"
         style={{
           flex: 0.95,
           display: 'flex',
@@ -415,7 +422,6 @@ export function FormationScreen() {
           overflow: 'hidden',
         }}
       >
-        {/* Roster Grid */}
         <div
           className="scroll-fantasy"
           style={{
@@ -423,7 +429,7 @@ export function FormationScreen() {
             padding: '10px 10px 6px',
             display: 'grid',
             gridTemplateColumns: 'repeat(4, 1fr)',
-            gridAutoRows: '98px',
+            gridAutoRows: '102px',
             gap: 7,
             alignContent: 'start',
           }}
@@ -442,17 +448,15 @@ export function FormationScreen() {
           })}
         </div>
 
-        {/* Circular Faction Filter Medallion Bar */}
         <div style={{ padding: '4px 12px 6px', display: 'flex', justifyContent: 'center' }}>
           <FactionMedallionBar value={filter} onChange={setFilter} />
         </div>
 
-        {/* Wood-framed Bottom Action Bar: Back · Auto · [BATALHA] · Heróis */}
         <div
           style={{
-            padding: '7px 10px 10px',
-            background: 'linear-gradient(180deg, #432b1b 0%, #24160d 100%)',
-            borderTop: '2px solid #b08245',
+            padding: '8px 10px 10px',
+            background: 'linear-gradient(180deg, #111c2c 0%, #090b10 100%)',
+            borderTop: '1.5px solid rgba(201, 164, 92, 0.55)',
             display: 'flex',
             alignItems: 'center',
             gap: 8,
@@ -465,10 +469,10 @@ export function FormationScreen() {
             style={{
               width: 42,
               height: 42,
-              borderRadius: 11,
-              border: '1.5px solid #d4a85a',
-              background: 'linear-gradient(180deg, #634128 0%, #362214 100%)',
-              color: '#ffe299',
+              borderRadius: 10,
+              border: '1.5px solid rgba(201,164,92,0.58)',
+              background: 'linear-gradient(180deg, #17253a 0%, #090b10 100%)',
+              color: '#F1D28A',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -476,25 +480,26 @@ export function FormationScreen() {
               flexShrink: 0,
             }}
           >
-            <ArrowLeft size={19} />
+            <IconBack size={18} />
           </button>
 
           <FantasyButton
             size="sm"
+            variant="ghost"
             onClick={autoFillFormation}
             style={{ padding: '10px 12px', fontSize: 11.5 }}
           >
-            <Wand2 size={14} />
-            Auto-Escalar
+            <IconWand size={14} color="#F1D28A" />
+            Auto
           </FantasyButton>
 
           <FantasyButton
-            variant="crystal"
+            variant="gold"
             onClick={() => startBattle(stage.id)}
-            style={{ flex: 1, padding: '11px 14px', fontSize: 15 }}
+            style={{ flex: 1, padding: '11px 14px', fontSize: 14.5 }}
           >
-            <Swords size={16} />
-            Batalha
+            <IconSwords size={16} />
+            BATALHA
           </FantasyButton>
 
           <button
@@ -504,10 +509,10 @@ export function FormationScreen() {
             style={{
               width: 42,
               height: 42,
-              borderRadius: 11,
-              border: '1.5px solid #d4a85a',
-              background: 'linear-gradient(180deg, #634128 0%, #362214 100%)',
-              color: '#ffe299',
+              borderRadius: 10,
+              border: '1.5px solid rgba(201,164,92,0.58)',
+              background: 'linear-gradient(180deg, #17253a 0%, #090b10 100%)',
+              color: '#F1D28A',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -515,7 +520,7 @@ export function FormationScreen() {
               flexShrink: 0,
             }}
           >
-            <Shield size={18} />
+            <IconShield size={18} />
           </button>
         </div>
       </div>

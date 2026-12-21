@@ -6,7 +6,9 @@ Todos os caminhos listados abaixo apontam para arquivos reais presentes em `publ
 
 | Asset | Localização | Formato | Resolução | Finalidade | Situação |
 |---|---|---|---|---|---|
-| Tela Inicial | `public/assets/ui/backgrounds/title_screen.png` | PNG | 900×1600 | Tela de título 2.5D HD | Produzido (Original) |
+| Tela Inicial / Login Oficial | `public/assets/ui/backgrounds/login_bg.png` | PNG | 1024×1024 | Tela de login oficial com castelo medieval e runas azuis | Produzido (Referência Oficial) |
+| Brasão Oficial ELYNDRA WORLD | `public/assets/ui/icons/elyndra_crest.png` | PNG | 520×310 | Logotipo dourado na transição de carregamento | Produzido (Referência Oficial) |
+| Tela Inicial (Vista Panorâmica) | `public/assets/ui/backgrounds/title_screen.png` | PNG | 900×1600 | Vista panorâmica 2.5D HD | Produzido (Original) |
 | Ilha Flutuante 3D — Cidadela | `public/assets/environments/main_hub/citadel_island.png` | PNG | 900×1600 | Mapa interativo 3D da Cidadela (6 edifícios integrados) | Produzido (Original) |
 | Santuário Principal | `public/assets/environments/main_hub/sanctuary_hub.png` | PNG | 900×1600 | Cenário do Bosque Astral | Produzido (Original) |
 | Campo de Batalha Cap. 1 | `public/assets/environments/battlefields/emerald_glade_bg.png` | PNG | 1280×720 | Arena Bosque Esmeralda | Produzido (Original) |

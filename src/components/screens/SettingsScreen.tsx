@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Volume2, VolumeX, FastForward, Sparkles, Trash2, ArrowLeft } from 'lucide-react';
+import {
+  IconVolume,
+  IconVolumeOff,
+  IconBolt,
+  IconMagic,
+  IconTrash,
+  IconBack,
+} from '@/components/ui/ElyndraIcons';
 import { useGameStore } from '@/store/useGameStore';
 import { FantasyButton, OrnatePanel } from '@/components/ui/FantasyPrimitives';
 
@@ -13,12 +20,10 @@ export function SettingsScreen() {
 
   return (
     <div
-      className="scroll-fantasy"
+      className="scroll-fantasy obsidian-surface"
       style={{
         flex: 1,
         padding: '14px',
-        background:
-          'radial-gradient(circle at 50% 0%, rgba(28,42,74,0.45) 0%, #070b14 68%)',
         display: 'flex',
         flexDirection: 'column',
         gap: 12,
@@ -31,26 +36,26 @@ export function SettingsScreen() {
           style={{
             width: 32,
             height: 32,
-            borderRadius: 9,
-            border: '1px solid rgba(216,178,102,0.38)',
-            background: 'rgba(13,20,36,0.85)',
-            color: '#f5d88e',
+            borderRadius: 8,
+            border: '1px solid rgba(201,164,92,0.5)',
+            background: 'rgba(9,11,16,0.88)',
+            color: '#F1D28A',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             cursor: 'pointer',
           }}
         >
-          <ArrowLeft size={16} />
+          <IconBack size={16} />
         </button>
-        <h2 className="font-display" style={{ margin: 0, fontSize: 17, color: '#f5d88e' }}>
+        <h2 className="font-display" style={{ margin: 0, fontSize: 17, color: '#F1D28A' }}>
           Configurações
         </h2>
       </div>
 
-      <OrnatePanel style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <OrnatePanel ornate style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <SettingToggle
-          icon={save.settings.sfxEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+          icon={save.settings.sfxEnabled ? <IconVolume size={17} /> : <IconVolumeOff size={17} />}
           title="Efeitos Sonoros (SFX)"
           desc="Sons de combate, recompensas e interface."
           value={save.settings.sfxEnabled}
@@ -58,7 +63,7 @@ export function SettingsScreen() {
         />
 
         <SettingToggle
-          icon={<FastForward size={17} />}
+          icon={<IconBolt size={17} />}
           title="Velocidade de Combate 2x"
           desc="Acelera batalhas automáticas por padrão."
           value={save.settings.battleSpeed >= 2}
@@ -66,7 +71,7 @@ export function SettingsScreen() {
         />
 
         <SettingToggle
-          icon={<Sparkles size={17} />}
+          icon={<IconMagic size={17} />}
           title="Habilidades Supremas Automáticas"
           desc="Dispara ultimates automaticamente ao atingir 100%."
           value={save.settings.autoUltimate}
@@ -99,7 +104,7 @@ export function SettingsScreen() {
             onClick={() => setConfirmReset(true)}
             style={{ width: '100%' }}
           >
-            <Trash2 size={15} />
+            <IconTrash size={15} />
             Reiniciar Conta Local
           </FantasyButton>
         ) : (

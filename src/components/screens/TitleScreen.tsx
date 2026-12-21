@@ -1,12 +1,44 @@
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
-import { ptBR } from '@/i18n/pt-BR';
+import {
+  IconUserCrest,
+  IconLock,
+  IconCheck,
+} from '@/components/ui/ElyndraIcons';
+import { AudioService } from '@/services/AudioService';
 import { useGameStore } from '@/store/useGameStore';
 import { assetUrl } from '@/utils/assets';
-import { AmbientParticlesOverlay, FantasyButton } from '@/components/ui/FantasyPrimitives';
+import {
+  AmbientParticlesOverlay,
+  FantasyButton,
+  OrnamentalCorners,
+  OrnatePanel,
+} from '@/components/ui/FantasyPrimitives';
+import { LoadingTransition } from '@/components/ui/LoadingTransition';
 
 export function TitleScreen() {
+  const save = useGameStore((s) => s.save);
   const navigate = useGameStore((s) => s.navigate);
+  const setPlayerName = useGameStore((s) => s.setPlayerName);
+  const showToast = useGameStore((s) => s.showToast);
+
+  const [username, setUsername] = useState(save.playerName || 'Guardião de Elyndra');
+  const [password, setPassword] = useState('••••••••');
+  const [rememberMe, setRememberMe] = useState(true);
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [entering, setEntering] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = username.trim() || 'Guardião de Elyndra';
+    setPlayerName(cleaned);
+    AudioService.playReward();
+    setEntering(true);
+    setTimeout(() => {
+      setEntering(false);
+      navigate('campaign');
+    }, 850);
+  };
 
   return (
     <div
@@ -19,148 +51,249 @@ export function TitleScreen() {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        padding: '44px 24px 36px',
+        padding: '18px 20px 14px',
+        background: '#090B10',
       }}
     >
-      {/* Full-bleed 2.5D HD Painted Key Visual */}
+      {/* Official Atmospheric Castle & Pine Forest Twilight Backdrop */}
       <motion.img
-        src={assetUrl('assets/ui/backgrounds/title_screen.png')}
+        src={assetUrl('assets/ui/backgrounds/login_bg.png')}
         alt="ELYNDRA WORLD"
-        initial={{ scale: 1.07 }}
+        initial={{ scale: 1.05 }}
         animate={{ scale: 1.0 }}
-        transition={{ duration: 2.6, ease: 'easeOut' }}
+        transition={{ duration: 2.2, ease: 'easeOut' }}
         style={{
           position: 'absolute',
           inset: 0,
           width: '100%',
           height: '100%',
           objectFit: 'cover',
+          objectPosition: 'center top',
           zIndex: 0,
         }}
       />
 
-      {/* Atmospheric gradient vignette */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background:
-            'linear-gradient(180deg, rgba(6,10,20,0.68) 0%, rgba(6,10,20,0.12) 38%, rgba(6,10,20,0.22) 64%, rgba(6,10,20,0.92) 100%)',
-          zIndex: 1,
-        }}
-      />
+      {/* Subtle golden & arcane-blue magic motes */}
+      <AmbientParticlesOverlay count={20} color="#F1D28A" secondaryColor="#4EA8FF" />
 
-      <AmbientParticlesOverlay count={20} color="#f5d88e" />
+      {/* Outer Viewport Elven-Gold Corner Filigree */}
+      <div style={{ position: 'absolute', inset: 10, pointerEvents: 'none', zIndex: 4 }}>
+        <OrnamentalCorners color="rgba(201, 164, 92, 0.55)" size={26} />
+      </div>
 
-      {/* Top Emblem & Title */}
+      {/* Top Spacing (leaves official chiseled ELYNDRA WORLD emblem crystal clear at top of login_bg!) */}
+      <div style={{ position: 'relative', zIndex: 5, height: '27%', minHeight: 150 }} />
+
+      {/* Central Ornamental Obsidian & Antique Gold Login Panel */}
       <motion.div
-        initial={{ opacity: 0, y: -18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.9, ease: 'easeOut' }}
-        style={{
-          position: 'relative',
-          zIndex: 5,
-          textAlign: 'center',
-          marginTop: 12,
-        }}
+        initial={{ opacity: 0, y: 18, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.55, ease: 'easeOut' }}
+        style={{ position: 'relative', zIndex: 10, width: '100%', maxWidth: 344, margin: '0 auto' }}
       >
-        <div
+        <OrnatePanel
+          ornate
           style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '5px 14px',
-            borderRadius: 999,
-            background: 'rgba(10, 16, 30, 0.72)',
-            border: '1px solid rgba(245, 216, 142, 0.45)',
-            color: '#f5d88e',
-            fontSize: 10.5,
-            fontWeight: 600,
-            letterSpacing: '0.16em',
-            textTransform: 'uppercase',
-            marginBottom: 14,
+            padding: '22px 18px 20px',
+            background:
+              'linear-gradient(180deg, rgba(14, 20, 31, 0.88) 0%, rgba(9, 11, 16, 0.94) 100%)',
+            border: '1.5px solid #C9A45C',
+            boxShadow:
+              '0 18px 46px rgba(0, 0, 0, 0.85), 0 0 28px rgba(78, 168, 255, 0.16), inset 0 1px 0 rgba(241, 210, 138, 0.35)',
           }}
         >
-          <Sparkles size={12} />
-          {ptBR.brand.subtitle}
-          <Sparkles size={12} />
-        </div>
-
-        <h1
-          className="font-brand gold-text-gradient"
-          style={{
-            margin: 0,
-            fontSize: 38,
-            lineHeight: 1.08,
-            filter: 'drop-shadow(0 6px 24px rgba(0, 0, 0, 0.85))',
-          }}
-        >
-          ELYNDRA
-          <span
+          <h1
+            className="font-display"
             style={{
-              display: 'block',
-              fontSize: 22,
-              letterSpacing: '0.32em',
-              marginTop: 4,
+              margin: '0 0 16px',
+              textAlign: 'center',
+              fontSize: 16.5,
+              fontWeight: 600,
+              color: '#EDE8DC',
+              textShadow: '0 2px 8px rgba(0, 0, 0, 0.85)',
+              letterSpacing: '0.03em',
             }}
           >
-            WORLD
-          </span>
-        </h1>
+            {mode === 'login' ? 'Bem-vindo de volta, aventureiro' : 'Forjar nova alma em Elyndra'}
+          </h1>
 
-        <p
-          style={{
-            margin: '14px auto 0',
-            fontSize: 13.5,
-            fontStyle: 'italic',
-            color: '#f2e6cf',
-            textShadow: '0 2px 10px rgba(0,0,0,0.85)',
-            letterSpacing: '0.06em',
-          }}
-        >
-          “{ptBR.brand.tagline}”
-        </p>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
+            {/* Username Input */}
+            <label className="elyndra-input-wrap">
+              <IconUserCrest size={18} color="#C9A45C" />
+              <input
+                type="text"
+                className="elyndra-input"
+                placeholder="Nome de usuário"
+                aria-label="Nome de usuário"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                maxLength={24}
+              />
+            </label>
+
+            {/* Password Input */}
+            <label className="elyndra-input-wrap">
+              <IconLock size={18} color="#C9A45C" />
+              <input
+                type="password"
+                className="elyndra-input"
+                placeholder="Senha"
+                aria-label="Senha"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+
+            {/* Remember Me + Forgot Password Row */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginTop: 2,
+                marginBottom: 6,
+                fontSize: 12,
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setRememberMe((v) => !v)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 7,
+                  background: 'transparent',
+                  border: 'none',
+                  padding: 0,
+                  cursor: 'pointer',
+                  color: '#EDE8DC',
+                  fontSize: 12,
+                }}
+              >
+                <span
+                  style={{
+                    width: 16,
+                    height: 16,
+                    borderRadius: 4,
+                    border: '1.5px solid #C9A45C',
+                    background: rememberMe
+                      ? 'linear-gradient(180deg, #F1D28A 0%, #9a7432 100%)'
+                      : 'rgba(9, 11, 16, 0.8)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {rememberMe && <IconCheck size={11} color="#090B10" />}
+                </span>
+                Lembrar de mim
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  showToast('Progresso salvo localmente neste dispositivo (Servidor Avalon).', 'astral')
+                }
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  padding: 0,
+                  cursor: 'pointer',
+                  color: '#C9A45C',
+                  fontSize: 11.5,
+                }}
+              >
+                Esqueceu a senha?
+              </button>
+            </div>
+
+            {/* Signature Chiseled Gold CTA Button */}
+            <FantasyButton
+              type="submit"
+              variant="gold"
+              size="lg"
+              style={{
+                width: '100%',
+                padding: '13px 18px',
+                fontSize: 14.5,
+                letterSpacing: '0.1em',
+                boxShadow:
+                  '0 0 26px rgba(241, 210, 138, 0.42), 0 8px 22px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 248, 224, 0.75)',
+              }}
+            >
+              {mode === 'login' ? 'ENTRAR NO MUNDO' : 'INICIAR JORNADA'}
+            </FantasyButton>
+          </form>
+        </OrnatePanel>
       </motion.div>
 
-      {/* Bottom Enter World CTA */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.85, delay: 0.35 }}
+      {/* Footer Actions & Server Tag */}
+      <div
         style={{
           position: 'relative',
-          zIndex: 5,
+          zIndex: 10,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 12,
+          gap: 8,
+          marginTop: 10,
         }}
       >
-        <FantasyButton
-          variant="crystal"
-          size="lg"
-          onClick={() => navigate('campaign')}
-          style={{
-            width: '100%',
-            maxWidth: 310,
-            padding: '15px 24px',
-            fontSize: 15,
-          }}
-        >
-          <Sparkles size={17} />
-          {ptBR.brand.tapToEnter}
-        </FantasyButton>
-
         <div
           style={{
-            fontSize: 11,
-            color: 'rgba(226, 232, 240, 0.72)',
-            letterSpacing: '0.04em',
+            display: 'flex',
+            justifyContent: 'center',
+            gap: 44,
+            fontSize: 12.5,
           }}
         >
-          v0.1 · 2.5D HD Fantasy AFK RPG · Salvamento Local Ativo
+          <button
+            type="button"
+            onClick={() => setMode((m) => (m === 'login' ? 'register' : 'login'))}
+            className="font-display"
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#C9A45C',
+              cursor: 'pointer',
+              fontSize: 12,
+              fontWeight: 600,
+            }}
+          >
+            {mode === 'login' ? 'Criar Conta' : 'Já tenho conta'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              showToast('Até breve, guardião! Seu progresso permanece protegido.', 'gold')
+            }
+            className="font-display"
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#C9A45C',
+              cursor: 'pointer',
+              fontSize: 12,
+              fontWeight: 600,
+            }}
+          >
+            Sair do Jogo
+          </button>
         </div>
-      </motion.div>
+
+        <div style={{ fontSize: 10.5, color: '#8993A5', letterSpacing: '0.04em' }}>
+          v1.0.4 · Servidor: Avalon
+        </div>
+      </div>
+
+      {/* Themed Realm Entry Loading Transition */}
+      <LoadingTransition
+        visible={entering}
+        message="Abrindo os Portões de Avalon..."
+        progress={92}
+      />
     </div>
   );
 }

@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Gem, History, Info, X } from 'lucide-react';
+import {
+  IconMagic,
+  IconCrystal,
+  IconHistory,
+  IconInfo,
+  IconClose,
+} from '@/components/ui/ElyndraIcons';
 import { HERO_MAP } from '@/data/heroes/heroes';
 import { SUMMON_RATES, type SummonPullResult } from '@/services/SummonService';
 import { useGameStore } from '@/store/useGameStore';
@@ -95,10 +101,10 @@ export function SummonScreen() {
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
           <IconBtn onClick={() => setShowRates((v) => !v)} label="Taxas">
-            <Info size={15} />
+            <IconInfo size={15} />
           </IconBtn>
           <IconBtn onClick={() => setShowHistory((v) => !v)} label="Histórico">
-            <History size={15} />
+            <IconHistory size={15} />
           </IconBtn>
         </div>
       </div>
@@ -153,7 +159,7 @@ export function SummonScreen() {
               justifyContent: 'center',
             }}
           >
-            <Sparkles size={42} color="#fae2a3" />
+            <IconMagic size={42} color="#F1D28A" />
           </div>
         </motion.div>
 
@@ -185,8 +191,8 @@ export function SummonScreen() {
             }}
           >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <Gem size={14} color="#93c5fd" />
-              Seus Cristais: <strong style={{ color: '#fff' }}>{formatNumber(save.resources.astralCrystals)}</strong>
+              <IconCrystal size={14} color="#4EA8FF" />
+              Seus Cristais: <strong style={{ color: '#EDE8DC' }}>{formatNumber(save.resources.astralCrystals)}</strong>
             </span>
             <span>Total de giros: {save.summon.totalPulls}</span>
           </div>
@@ -206,7 +212,7 @@ export function SummonScreen() {
             </FantasyButton>
 
             <FantasyButton disabled={isAnimating} onClick={() => triggerPull(10)}>
-              <Sparkles size={16} />
+              <IconMagic size={16} />
               <div>
                 <div>Invocar x10</div>
                 <div style={{ fontSize: 10, fontFamily: 'var(--font-body)' }}>
@@ -433,7 +439,7 @@ function OverlayModal({
                 justifyContent: 'center',
               }}
             >
-              <X size={14} />
+              <IconClose size={14} />
             </button>
           </div>
           {children}

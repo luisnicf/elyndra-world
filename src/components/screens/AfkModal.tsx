@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Clock, Coins, Sparkles, Flame, Package, Zap } from 'lucide-react';
+import {
+  IconClose,
+  IconClock,
+  IconCoin,
+  IconMagic,
+  IconEssence,
+  IconChest,
+  IconBolt,
+} from '@/components/ui/ElyndraIcons';
 import { EQUIPMENT_MAP } from '@/data/equipment/equipment';
 import {
   calculateAfkRewards,
@@ -10,7 +18,11 @@ import {
 } from '@/services/AfkService';
 import { useGameStore } from '@/store/useGameStore';
 import { formatNumber } from '@/utils/stats';
-import { FantasyButton, OrnatePanel } from '@/components/ui/FantasyPrimitives';
+import {
+  FantasyButton,
+  OrnatePanel,
+  ProgressBar,
+} from '@/components/ui/FantasyPrimitives';
 
 export function AfkModal() {
   const open = useGameStore((s) => s.afkModalOpen);
@@ -32,10 +44,6 @@ export function AfkModal() {
   const pending = calculateAfkRewards(save.afk, stagesCleared, nowMs);
   const rates = getAfkRatesPerMinute(stagesCleared);
   const quickReward = calculateQuickClaimReward(stagesCleared);
-  const fillPct = Math.min(
-    100,
-    (pending.cappedMinutes / save.afk.maxAccumulationMinutes) * 100
-  );
 
   const today = new Date().toISOString().slice(0, 10);
   const quickUsed = save.afk.lastQuickClaimDate === today ? save.afk.quickClaimsToday : 0;
@@ -55,7 +63,7 @@ export function AfkModal() {
             position: 'absolute',
             inset: 0,
             zIndex: 70,
-            background: 'rgba(4, 7, 15, 0.78)',
+            background: 'rgba(5, 7, 12, 0.82)',
             backdropFilter: 'blur(6px)',
             display: 'flex',
             alignItems: 'center',
@@ -71,8 +79,7 @@ export function AfkModal() {
             onClick={(e) => e.stopPropagation()}
             style={{ width: '100%' }}
           >
-            <OrnatePanel style={{ padding: 18 }}>
-              {/* Header */}
+            <OrnatePanel ornate style={{ padding: 18 }}>
               <div
                 style={{
                   display: 'flex',
@@ -84,12 +91,12 @@ export function AfkModal() {
                 <div>
                   <h2
                     className="font-display"
-                    style={{ margin: 0, fontSize: 17, color: '#f5d88e' }}
+                    style={{ margin: 0, fontSize: 16.5, color: '#F1D28A' }}
                   >
                     Baú das Almas (AFK)
                   </h2>
-                  <div style={{ fontSize: 11.5, color: '#9eb0cb', marginTop: 2 }}>
-                    Recompensas acumuladas em tempo real mesmo offline
+                  <div style={{ fontSize: 11.5, color: '#8993A5', marginTop: 2 }}>
+                    Recompensas acumuladas em tempo real
                   </div>
                 </div>
                 <button
@@ -99,30 +106,21 @@ export function AfkModal() {
                   style={{
                     width: 30,
                     height: 30,
-                    borderRadius: 9,
-                    border: '1px solid rgba(216,178,102,0.35)',
-                    background: 'rgba(20,30,52,0.8)',
-                    color: '#f4ecdc',
+                    borderRadius: 8,
+                    border: '1px solid rgba(201,164,92,0.45)',
+                    background: 'rgba(9,11,16,0.85)',
+                    color: '#F1D28A',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <X size={16} />
+                  <IconClose size={15} />
                 </button>
               </div>
 
-              {/* Time Progress Bar */}
-              <div
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 12,
-                  background: 'rgba(7, 11, 20, 0.72)',
-                  border: '1px solid rgba(216,178,102,0.22)',
-                  marginBottom: 14,
-                }}
-              >
+              <div className="obsidian-card" style={{ padding: '10px 12px', marginBottom: 14 }}>
                 <div
                   style={{
                     display: 'flex',
@@ -131,36 +129,23 @@ export function AfkModal() {
                     marginBottom: 6,
                   }}
                 >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#f5d88e' }}>
-                    <Clock size={13} />
-                    Tempo Acumulado: <strong>{formatAfkDuration(pending.cappedMinutes)}</strong>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#F1D28A' }}>
+                    <IconClock size={13} color="#F1D28A" />
+                    Tempo: <strong>{formatAfkDuration(pending.cappedMinutes)}</strong>
                   </span>
-                  <span style={{ color: '#9eb0cb' }}>Limite: 12h 00m</span>
+                  <span style={{ color: '#8993A5' }}>Limite: 12h 00m</span>
                 </div>
-                <div
-                  style={{
-                    height: 8,
-                    borderRadius: 99,
-                    background: 'rgba(255,255,255,0.08)',
-                    overflow: 'hidden',
-                  }}
-                >
-                  <div
-                    style={{
-                      height: '100%',
-                      width: `${Math.max(4, fillPct)}%`,
-                      background: 'linear-gradient(90deg, #2ec492, #f5d88e)',
-                      borderRadius: 99,
-                      transition: 'width 0.3s ease',
-                    }}
-                  />
-                </div>
-                <div style={{ fontSize: 10.5, color: '#9eb0cb', marginTop: 6 }}>
+                <ProgressBar
+                  value={pending.cappedMinutes}
+                  max={save.afk.maxAccumulationMinutes}
+                  tone="gold"
+                  height={7}
+                />
+                <div style={{ fontSize: 10.5, color: '#8993A5', marginTop: 6 }}>
                   Taxa atual (Fase {save.campaign.highestStageId}): +{rates.goldPerMin} Ouro/min · +{rates.expPerMin} EXP/min · +{rates.essencePerMin} Essência/min
                 </div>
               </div>
 
-              {/* Pending Rewards Grid */}
               <div
                 style={{
                   display: 'grid',
@@ -170,17 +155,17 @@ export function AfkModal() {
                 }}
               >
                 <RewardTile
-                  icon={<Coins size={18} color="#f5d88e" />}
+                  icon={<IconCoin size={18} color="#F1D28A" />}
                   label="Ouro"
                   value={formatNumber(pending.gold)}
                 />
                 <RewardTile
-                  icon={<Sparkles size={18} color="#7dd3fc" />}
+                  icon={<IconMagic size={18} color="#4EA8FF" />}
                   label="EXP Herói"
                   value={formatNumber(pending.heroExp)}
                 />
                 <RewardTile
-                  icon={<Flame size={18} color="#34d399" />}
+                  icon={<IconEssence size={18} color="#2EC492" />}
                   label="Essência"
                   value={formatNumber(pending.soulEssence)}
                 />
@@ -194,21 +179,20 @@ export function AfkModal() {
                     gap: 8,
                     padding: '8px 10px',
                     borderRadius: 10,
-                    background: 'rgba(139, 92, 246, 0.16)',
-                    border: '1px solid rgba(167, 139, 250, 0.45)',
+                    background: 'rgba(155, 107, 255, 0.16)',
+                    border: '1px solid rgba(155, 107, 255, 0.45)',
                     fontSize: 11.5,
-                    color: '#e9d5ff',
+                    color: '#E9D5FF',
                     marginBottom: 14,
                   }}
                 >
-                  <Package size={16} />
+                  <IconChest size={16} color="#C4B5FD" />
                   <span>
                     Bônus (+1h AFK): <strong>{bonusEq.name}</strong>
                   </span>
                 </div>
               )}
 
-              {/* Actions */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
                 <FantasyButton
                   size="lg"
@@ -223,12 +207,12 @@ export function AfkModal() {
                 </FantasyButton>
 
                 <FantasyButton
-                  variant="emerald"
+                  variant="arcane"
                   onClick={() => quickClaimAfk()}
                   disabled={quickUsed >= 3}
-                  style={{ width: '100%', fontSize: 12.5 }}
+                  style={{ width: '100%', fontSize: 12 }}
                 >
-                  <Zap size={15} />
+                  <IconBolt size={14} color="#90D5FF" />
                   Coleta Rápida 2h (+{formatNumber(quickReward.gold)} Ouro) ·{' '}
                   {quickCost === 0 ? 'GRÁTIS' : `${quickCost} Cristais`} ({quickUsed}/3)
                 </FantasyButton>
@@ -252,11 +236,9 @@ function RewardTile({
 }) {
   return (
     <div
+      className="obsidian-card"
       style={{
         padding: '10px 8px',
-        borderRadius: 12,
-        background: 'rgba(9, 14, 26, 0.82)',
-        border: '1px solid rgba(216,178,102,0.28)',
         textAlign: 'center',
         display: 'flex',
         flexDirection: 'column',
@@ -265,8 +247,8 @@ function RewardTile({
       }}
     >
       {icon}
-      <div style={{ fontSize: 14, fontWeight: 800, color: '#f4ecdc' }}>{value}</div>
-      <div style={{ fontSize: 10, color: '#9eb0cb' }}>{label}</div>
+      <div style={{ fontSize: 14, fontWeight: 800, color: '#EDE8DC' }}>{value}</div>
+      <div style={{ fontSize: 10, color: '#8993A5' }}>{label}</div>
     </div>
   );
 }

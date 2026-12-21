@@ -54,6 +54,7 @@ interface GameStoreState {
 
   // Navigation
   navigate: (screen: ScreenId) => void;
+  setPlayerName: (name: string) => void;
   openHeroDetail: (heroId: string) => void;
   selectStage: (stageId: string) => void;
   openPreBattle: (stageId?: string) => void;
@@ -133,6 +134,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     set((state) => ({
       previousScreen: state.screen === screen ? state.previousScreen : state.screen,
       screen,
+    }));
+  },
+
+  setPlayerName: (name) => {
+    const cleaned = name.trim();
+    if (!cleaned) return;
+    set((state) => ({
+      save: persist({ ...state.save, playerName: cleaned }),
     }));
   },
 

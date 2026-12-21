@@ -1,9 +1,21 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ScrollText, Store, CheckCircle2, Coins, Gem, Sparkles } from 'lucide-react';
+import {
+  IconClose,
+  IconScroll,
+  IconStore,
+  IconCheck,
+  IconCoin,
+  IconCrystal,
+  IconMagic,
+} from '@/components/ui/ElyndraIcons';
 import { QUESTS, SHOP_OFFERS } from '@/data/quests/quests';
 import { useGameStore } from '@/store/useGameStore';
 import { formatNumber } from '@/utils/stats';
-import { FantasyButton } from '@/components/ui/FantasyPrimitives';
+import {
+  FantasyButton,
+  OrnamentalCorners,
+  ProgressBar,
+} from '@/components/ui/FantasyPrimitives';
 
 export function QuestsModal() {
   const open = useGameStore((s) => s.questsModalOpen);
@@ -16,18 +28,16 @@ export function QuestsModal() {
       {open && (
         <ModalBackdrop onClose={() => setOpen(false)}>
           <div
-            className="parchment-surface"
+            className="fantasy-panel"
             style={{
               width: '100%',
-              borderRadius: 18,
-              border: '2.5px solid #9c7444',
               overflow: 'hidden',
-              boxShadow: '0 16px 40px rgba(0,0,0,0.75)',
             }}
           >
+            <OrnamentalCorners />
             <ModalHeader
-              icon={<ScrollText size={17} />}
-              title="Missões de Elyndra"
+              icon={<IconScroll size={17} color="#F1D28A" />}
+              title="Missões & Conquistas"
               onClose={() => setOpen(false)}
             />
             <div
@@ -48,48 +58,55 @@ export function QuestsModal() {
                 return (
                   <div
                     key={q.id}
-                    className="parchment-card"
+                    className="obsidian-card"
                     style={{
                       padding: 11,
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      gap: 8,
+                      gap: 10,
+                      borderColor: ready ? '#F1D28A' : undefined,
                     }}
                   >
                     <div style={{ flex: 1 }}>
                       <div
                         className="font-display"
-                        style={{ fontSize: 13, fontWeight: 800, color: '#332115' }}
+                        style={{ fontSize: 13, fontWeight: 700, color: '#EDE8DC' }}
                       >
                         {q.title}
                       </div>
-                      <div style={{ fontSize: 11, color: '#694b34', marginTop: 2 }}>
-                        {q.description} ({progress}/{q.target})
+                      <div style={{ fontSize: 11, color: '#8993A5', margin: '2px 0 6px' }}>
+                        {q.description}
                       </div>
+                      <ProgressBar
+                        value={progress}
+                        max={q.target}
+                        tone={ready ? 'gold' : 'magic'}
+                        height={5}
+                      />
                       <div
                         style={{
                           display: 'flex',
-                          gap: 8,
-                          marginTop: 5,
+                          gap: 10,
+                          marginTop: 6,
                           fontSize: 11,
                           fontWeight: 700,
-                          color: '#7c4d12',
+                          color: '#F1D28A',
                         }}
                       >
                         {q.reward.gold && (
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                            <Coins size={12} /> +{formatNumber(q.reward.gold)}
+                            <IconCoin size={12} color="#F1D28A" /> +{formatNumber(q.reward.gold)}
                           </span>
                         )}
                         {q.reward.astralCrystals && (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#1d6fa3' }}>
-                            <Gem size={12} /> +{q.reward.astralCrystals}
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#90D5FF' }}>
+                            <IconCrystal size={12} color="#4EA8FF" /> +{q.reward.astralCrystals}
                           </span>
                         )}
                         {q.reward.heroExp && (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#137a52' }}>
-                            <Sparkles size={12} /> +{formatNumber(q.reward.heroExp)} EXP
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#6EE7B7' }}>
+                            <IconMagic size={12} color="#2EC492" /> +{formatNumber(q.reward.heroExp)} EXP
                           </span>
                         )}
                       </div>
@@ -103,15 +120,15 @@ export function QuestsModal() {
                           gap: 4,
                           fontSize: 11,
                           fontWeight: 700,
-                          color: '#15803d',
+                          color: '#6EE7B7',
                         }}
                       >
-                        <CheckCircle2 size={15} /> Feita
+                        <IconCheck size={14} color="#2EC492" /> Feita
                       </span>
                     ) : (
                       <FantasyButton
                         size="sm"
-                        variant={ready ? 'crystal' : 'ghost'}
+                        variant={ready ? 'gold' : 'ghost'}
                         disabled={!ready}
                         onClick={() => claimQuest(q.id)}
                       >
@@ -139,19 +156,11 @@ export function ShopModal() {
     <AnimatePresence>
       {open && (
         <ModalBackdrop onClose={() => setOpen(false)}>
-          <div
-            className="parchment-surface"
-            style={{
-              width: '100%',
-              borderRadius: 18,
-              border: '2.5px solid #9c7444',
-              overflow: 'hidden',
-              boxShadow: '0 16px 40px rgba(0,0,0,0.75)',
-            }}
-          >
+          <div className="fantasy-panel" style={{ width: '100%', overflow: 'hidden' }}>
+            <OrnamentalCorners />
             <ModalHeader
-              icon={<Store size={17} />}
-              title="Mercado Solar (Ouro)"
+              icon={<IconStore size={17} color="#F1D28A" />}
+              title="Mercado Solar"
               onClose={() => setOpen(false)}
             />
             <div
@@ -164,8 +173,23 @@ export function ShopModal() {
                 gap: 9,
               }}
             >
-              <div style={{ fontSize: 11.5, color: '#5c3c22', fontWeight: 600 }}>
-                Seu Ouro atual: <strong>{formatNumber(save.resources.gold)}</strong> (apenas moedas fictícias do jogo)
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  fontSize: 11.5,
+                  color: '#8993A5',
+                  padding: '6px 10px',
+                  borderRadius: 8,
+                  background: 'rgba(9,11,16,0.72)',
+                  border: '1px solid rgba(201,164,92,0.28)',
+                }}
+              >
+                <span>Moedas fictícias obtidas em campanha</span>
+                <strong style={{ color: '#F1D28A', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <IconCoin size={13} color="#F1D28A" /> {formatNumber(save.resources.gold)}
+                </strong>
               </div>
 
               {SHOP_OFFERS.map((offer) => {
@@ -173,32 +197,33 @@ export function ShopModal() {
                 return (
                   <div
                     key={offer.id}
-                    className="parchment-card"
+                    className="obsidian-card"
                     style={{
                       padding: 11,
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      gap: 8,
+                      gap: 10,
                     }}
                   >
                     <div>
                       <div
                         className="font-display"
-                        style={{ fontSize: 13, fontWeight: 800, color: '#332115' }}
+                        style={{ fontSize: 13, fontWeight: 700, color: '#EDE8DC' }}
                       >
                         {offer.name}
                       </div>
-                      <div style={{ fontSize: 11, color: '#694b34', marginTop: 2 }}>
+                      <div style={{ fontSize: 11, color: '#8993A5', marginTop: 2 }}>
                         {offer.description}
                       </div>
                     </div>
                     <FantasyButton
                       size="sm"
+                      variant={canAfford ? 'gold' : 'ghost'}
                       disabled={!canAfford}
                       onClick={() => buyShopOffer(offer.id)}
                     >
-                      <Coins size={12} />
+                      <IconCoin size={13} color={canAfford ? '#FFF8E2' : '#8993A5'} />
                       {formatNumber(offer.costGold)}
                     </FantasyButton>
                   </div>
@@ -229,8 +254,8 @@ function ModalBackdrop({
         position: 'absolute',
         inset: 0,
         zIndex: 75,
-        background: 'rgba(12, 8, 5, 0.78)',
-        backdropFilter: 'blur(5px)',
+        background: 'rgba(5, 7, 12, 0.82)',
+        backdropFilter: 'blur(6px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -262,18 +287,18 @@ function ModalHeader({
   return (
     <div
       style={{
-        padding: '11px 14px',
-        background: 'linear-gradient(180deg, #4b311e 0%, #2c1c12 100%)',
-        borderBottom: '2px solid #b5894a',
+        padding: '12px 14px',
+        background: 'linear-gradient(180deg, rgba(17,28,44,0.96) 0%, rgba(9,11,16,0.95) 100%)',
+        borderBottom: '1px solid rgba(201, 164, 92, 0.45)',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
-        color: '#ffe299',
+        color: '#F1D28A',
       }}
     >
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
         {icon}
-        <h3 className="font-display" style={{ margin: 0, fontSize: 15 }}>
+        <h3 className="font-display" style={{ margin: 0, fontSize: 14.5 }}>
           {title}
         </h3>
       </div>
@@ -285,16 +310,16 @@ function ModalHeader({
           width: 28,
           height: 28,
           borderRadius: 8,
-          border: '1px solid #b5894a',
-          background: 'rgba(20,12,8,0.75)',
-          color: '#ffe299',
+          border: '1px solid rgba(201,164,92,0.5)',
+          background: 'rgba(9,11,16,0.85)',
+          color: '#F1D28A',
           cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <X size={15} />
+        <IconClose size={14} />
       </button>
     </div>
   );

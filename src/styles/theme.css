@@ -1,30 +1,48 @@
-:root {
-  /* Warm Crafted Fantasy RPG Palette (Original Elyndra World) */
-  --wood-dark: #251912;
-  --wood-mid: #3d281c;
-  --wood-warm: #573a27;
-  --bronze-edge: #9c7444;
-  --gold-primary: #e0b65c;
-  --gold-bright: #ffe299;
-  --gold-deep: #8b6024;
-  --parchment-light: #f3dfb8;
-  --parchment-mid: #e6c993;
-  --parchment-dark: #cfa96e;
-  --ink-dark: #332115;
-  --ink-muted: #694b34;
-  --crystal-light: #8cf2ff;
-  --crystal-mid: #32c6e6;
-  --crystal-deep: #1479a6;
-  --emerald: #2ec492;
-  --violet: #8b5cf6;
-  --astral: #5ea8e6;
-  --crimson: #e05353;
-  --ivory: #fff6e5;
-  --muted: #cbb99d;
+/* ==========================================================================
+   ELYNDRA WORLD — CENTRALIZED DESIGN SYSTEM
+   Official Identity: Elven-Medieval High Fantasy (Obsidian, Antique Gold & Arcane Blue)
+   ========================================================================== */
 
+:root {
+  /* Primary Official Palette */
+  --bg-primary: #090b10;
+  --bg-secondary: #111c2c;
+  --bg-surface: rgba(12, 18, 29, 0.88);
+  --bg-surface-strong: rgba(9, 11, 16, 0.94);
+  --bg-elevated: rgba(17, 28, 44, 0.92);
+
+  /* Golds & Typography Ink */
+  --gold-aged: #c9a45c;
+  --gold-luminous: #f1d28a;
+  --gold-deep: #7a5c28;
+  --gold-subtle: rgba(201, 164, 92, 0.36);
+  --gold-hairline: rgba(201, 164, 92, 0.22);
+  --ivory: #ede8dc;
+  --slate-muted: #8993a5;
+
+  /* Complementary Magical Accents */
+  --magic-blue: #4ea8ff;
+  --magic-blue-bright: #90d5ff;
+  --magic-blue-glow: rgba(78, 168, 255, 0.42);
+  --emerald: #2ec492;
+  --emerald-bright: #6ee7b7;
+  --crimson: #c93d4b;
+  --crimson-bright: #f87171;
+  --arcane-violet: #9b6bff;
+  --arcane-violet-bright: #c4b5fd;
+
+  /* Typography */
   --font-display: 'Cinzel', Georgia, serif;
   --font-brand: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
   --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Radii & Shadows */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-deep: 0 14px 36px rgba(0, 0, 0, 0.72);
+  --shadow-gold: 0 0 22px rgba(241, 210, 138, 0.28);
+  --shadow-magic: 0 0 22px rgba(78, 168, 255, 0.35);
 }
 
 * {
@@ -39,13 +57,14 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
-  background: radial-gradient(circle at 50% 20%, #2a211b 0%, #120d0a 70%, #090705 100%);
+  background: radial-gradient(circle at 50% 18%, #152236 0%, #090b10 68%, #050609 100%);
   color: var(--ivory);
   font-family: var(--font-body);
   overflow: hidden;
   user-select: none;
 }
 
+/* Responsive Viewport Backdrop & Mobile/Tablet/Desktop Shell */
 .elyndra-viewport-backdrop {
   width: 100%;
   height: 100dvh;
@@ -58,78 +77,134 @@ body,
 
 .elyndra-mobile-frame {
   width: 100%;
-  max-width: 440px;
+  max-width: 448px;
   height: 100dvh;
-  max-height: 920px;
   position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #17110d;
+  background: var(--bg-primary);
   box-shadow:
-    0 0 0 2px rgba(224, 182, 92, 0.42),
-    0 24px 80px rgba(0, 0, 0, 0.88),
-    0 0 60px rgba(224, 182, 92, 0.14);
+    0 0 0 1px rgba(201, 164, 92, 0.42),
+    0 24px 80px rgba(0, 0, 0, 0.9),
+    0 0 70px rgba(78, 168, 255, 0.12);
 }
 
-@media (min-width: 500px) and (min-height: 760px) {
+@media (min-width: 520px) and (min-height: 760px) {
   .elyndra-mobile-frame {
-    height: min(95dvh, 890px);
-    border-radius: 26px;
+    height: min(95dvh, 900px);
+    border-radius: 22px;
   }
 }
 
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 
 .font-brand {
   font-family: var(--font-brand);
-  letter-spacing: 0.07em;
+  letter-spacing: 0.08em;
 }
 
-/* Warm Bronze & Dark Wood Ornate Panel */
+/* ==========================================================================
+   ORNAMENTAL OBSIDIAN & ANTIQUE-GOLD PANELS
+   ========================================================================== */
 .fantasy-panel {
-  background: linear-gradient(180deg, rgba(56, 37, 25, 0.94) 0%, rgba(31, 21, 15, 0.96) 100%);
-  border: 1.5px solid rgba(224, 182, 92, 0.55);
-  border-radius: 15px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 226, 153, 0.3),
-    inset 0 -8px 20px rgba(10, 6, 4, 0.45),
-    0 10px 26px rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(8px);
   position: relative;
+  background: linear-gradient(
+    180deg,
+    rgba(17, 28, 44, 0.92) 0%,
+    rgba(9, 11, 16, 0.95) 100%
+  );
+  border: 1.5px solid rgba(201, 164, 92, 0.62);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(241, 210, 138, 0.28),
+    inset 0 -10px 24px rgba(4, 6, 10, 0.62),
+    0 12px 30px rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(12px);
 }
 
 .fantasy-panel::before {
   content: '';
   position: absolute;
   inset: 3px;
-  border-radius: 12px;
-  border: 1px solid rgba(224, 182, 92, 0.16);
+  border-radius: 11px;
+  border: 1px solid rgba(201, 164, 92, 0.18);
   pointer-events: none;
 }
 
-/* Warm Illuminated Parchment Surface (for Hero Roster, Formation Drawer, Quests) */
-.parchment-surface {
+/* Deep Slate-Obsidian Surface (replaces bright parchment across Heroes, Modals, Formation) */
+.obsidian-surface {
   background:
-    radial-gradient(circle at 20% 15%, rgba(255, 248, 225, 0.45) 0%, transparent 55%),
-    linear-gradient(180deg, #f1dcaf 0%, #e5c68c 55%, #d9b575 100%);
-  color: var(--ink-dark);
+    radial-gradient(circle at 50% 0%, rgba(30, 52, 84, 0.55) 0%, transparent 55%),
+    linear-gradient(180deg, #111c2c 0%, #0b111b 55%, #090b10 100%);
+  color: var(--ivory);
 }
 
-.parchment-card {
-  background: linear-gradient(180deg, rgba(255, 247, 226, 0.92) 0%, rgba(236, 209, 158, 0.92) 100%);
-  border: 1.5px solid #b48a4f;
-  border-radius: 13px;
-  color: var(--ink-dark);
+.obsidian-card {
+  background: linear-gradient(
+    180deg,
+    rgba(22, 35, 56, 0.88) 0%,
+    rgba(11, 16, 26, 0.94) 100%
+  );
+  border: 1px solid rgba(201, 164, 92, 0.38);
+  border-radius: 12px;
+  color: var(--ivory);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 3px 10px rgba(48, 29, 14, 0.18);
+    inset 0 1px 0 rgba(241, 210, 138, 0.14),
+    0 4px 14px rgba(0, 0, 0, 0.45);
 }
 
-/* Ornate Buttons */
+/* ==========================================================================
+   ORNAMENTAL INPUTS (Matching Official Login Reference)
+   ========================================================================== */
+.elyndra-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: linear-gradient(
+    180deg,
+    rgba(22, 26, 36, 0.92) 0%,
+    rgba(11, 14, 21, 0.96) 100%
+  );
+  border: 1.5px solid rgba(201, 164, 92, 0.52);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(241, 210, 138, 0.18);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.elyndra-input-wrap:focus-within {
+  border-color: var(--gold-luminous);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.6),
+    0 0 16px rgba(241, 210, 138, 0.28),
+    0 0 6px rgba(78, 168, 255, 0.22);
+}
+
+.elyndra-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--ivory);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.elyndra-input::placeholder {
+  color: var(--slate-muted);
+}
+
+/* ==========================================================================
+   CHISELED MEDIEVAL-ELVEN BUTTONS
+   ========================================================================== */
 .fantasy-btn {
   position: relative;
   display: inline-flex;
@@ -138,144 +213,166 @@ body,
   gap: 7px;
   font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  border-radius: 13px;
+  letter-spacing: 0.06em;
+  border-radius: 10px;
   padding: 10px 16px;
   cursor: pointer;
-  transition: transform 0.13s ease, filter 0.16s ease, box-shadow 0.18s ease;
-  border: 2px solid #ffe49c;
-  color: #2b1808;
-  background: linear-gradient(180deg, #ffecb2 0%, #e4b656 54%, #ba852e 100%);
+  transition: transform 0.14s ease, filter 0.18s ease, box-shadow 0.2s ease;
+  border: 1.5px solid var(--gold-luminous);
+  color: #fffaf0;
+  text-shadow: 0 1px 4px rgba(18, 10, 2, 0.9);
+  background: linear-gradient(
+    180deg,
+    #d6ae5e 0%,
+    #a87e34 48%,
+    #77531d 85%,
+    #8f6829 100%
+  );
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.72),
-    inset 0 -3px 0 rgba(120, 74, 16, 0.45),
-    0 5px 14px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 rgba(255, 245, 214, 0.68),
+    inset 0 -2px 6px rgba(32, 18, 4, 0.55),
+    0 6px 18px rgba(0, 0, 0, 0.6),
+    0 0 18px rgba(241, 210, 138, 0.28);
 }
 
 .fantasy-btn:hover:not(:disabled) {
-  filter: brightness(1.07);
+  filter: brightness(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 224, 0.8),
+    0 6px 20px rgba(0, 0, 0, 0.65),
+    0 0 24px rgba(241, 210, 138, 0.45);
 }
 
 .fantasy-btn:active:not(:disabled) {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 
 .fantasy-btn:disabled {
-  opacity: 0.46;
+  opacity: 0.42;
   cursor: not-allowed;
-  filter: grayscale(0.4);
+  filter: grayscale(0.5);
 }
 
-/* Luminous Crystal Cyan Primary Battle CTA (Iconic AFK RPG "Início" / "Batalha" button!) */
-.fantasy-btn-crystal {
-  color: #ffffff;
-  text-shadow: 0 2px 4px rgba(6, 52, 78, 0.85);
-  border: 2px solid #b8faff;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #9af6ff 0%, #43d1ee 42%, #1d96c4 82%, #14749c 100%);
+/* Arcane Blue Primary Action (Matches swirling blue runes on Login Reference) */
+.fantasy-btn-crystal,
+.fantasy-btn-arcane {
+  color: #f4faff;
+  text-shadow: 0 1px 5px rgba(5, 18, 38, 0.95);
+  border: 1.5px solid #90d5ff;
+  background: linear-gradient(
+    180deg,
+    #3584cc 0%,
+    #1c5591 52%,
+    #11325c 92%
+  );
   box-shadow:
-    inset 0 2px 2px rgba(255, 255, 255, 0.82),
-    inset 0 -3px 4px rgba(8, 56, 86, 0.55),
-    0 6px 20px rgba(28, 179, 218, 0.5),
-    0 0 0 2px rgba(64, 42, 24, 0.85);
+    inset 0 1px 0 rgba(204, 236, 255, 0.62),
+    inset 0 -2px 6px rgba(4, 12, 28, 0.65),
+    0 6px 20px rgba(0, 0, 0, 0.65),
+    0 0 20px rgba(78, 168, 255, 0.36);
 }
 
 .fantasy-btn-emerald {
-  color: #f3fff9;
-  text-shadow: 0 1px 3px rgba(4, 46, 32, 0.8);
-  border-color: #93f5cf;
-  background: linear-gradient(180deg, #43dda4 0%, #1c9c6f 58%, #106d4d 100%);
+  color: #f2fff9;
+  text-shadow: 0 1px 4px rgba(4, 34, 22, 0.9);
+  border-color: #6ee7b7;
+  background: linear-gradient(180deg, #279973 0%, #15664b 60%, #0d4231 100%);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.48),
-    0 5px 14px rgba(0, 0, 0, 0.42);
+    inset 0 1px 0 rgba(209, 250, 229, 0.45),
+    0 5px 16px rgba(0, 0, 0, 0.55);
 }
 
 .fantasy-btn-astral {
-  color: #f6f4ff;
-  text-shadow: 0 1px 3px rgba(32, 12, 76, 0.8);
-  border-color: #d3b8ff;
-  background: linear-gradient(180deg, #9d72ff 0%, #683ad1 58%, #472296 100%);
+  color: #f6f3ff;
+  text-shadow: 0 1px 4px rgba(24, 10, 56, 0.9);
+  border-color: #c4b5fd;
+  background: linear-gradient(180deg, #7449cc 0%, #4b2896 58%, #311766 100%);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.42),
-    0 5px 14px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 rgba(233, 213, 255, 0.45),
+    0 5px 16px rgba(0, 0, 0, 0.58),
+    0 0 18px rgba(155, 107, 255, 0.32);
 }
 
 .fantasy-btn-ghost {
   color: var(--ivory);
-  border: 1.5px solid rgba(224, 182, 92, 0.55);
-  background: linear-gradient(180deg, rgba(72, 48, 33, 0.92) 0%, rgba(42, 27, 19, 0.96) 100%);
+  border: 1.5px solid rgba(201, 164, 92, 0.48);
+  background: linear-gradient(
+    180deg,
+    rgba(22, 34, 54, 0.9) 0%,
+    rgba(11, 16, 26, 0.95) 100%
+  );
   box-shadow:
-    inset 0 1px 0 rgba(255, 226, 153, 0.24),
-    0 4px 12px rgba(0, 0, 0, 0.4);
+    inset 0 1px 0 rgba(241, 210, 138, 0.18),
+    0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
 .fantasy-btn-crimson {
   color: #fff5f5;
-  border-color: #fca5a5;
-  background: linear-gradient(180deg, #e05353 0%, #9f2525 100%);
+  border-color: #f87171;
+  background: linear-gradient(180deg, #b83240 0%, #731a24 100%);
 }
 
-/* Crest-shaped Hero Portrait Card (Rounded bottom shield silhouette!) */
+/* ==========================================================================
+   CREST HERO PORTRAIT CARDS & RARITY HALOS
+   ========================================================================== */
 .crest-card {
   position: relative;
-  border-radius: 10px 10px 18px 18px;
+  border-radius: 10px 10px 16px 16px;
   overflow: hidden;
-  border: 2px solid #d4b072;
-  background: #1c1624;
+  border: 1.5px solid rgba(201, 164, 92, 0.72);
+  background: #0d1522;
   box-shadow:
-    0 3px 8px rgba(38, 22, 10, 0.42),
-    inset 0 0 0 1px rgba(255, 240, 198, 0.45);
+    0 4px 12px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(241, 210, 138, 0.25);
 }
 
-.crest-card.rarity-legendary {
-  border-color: #f5d170;
+.crest-card.rarity-legendary,
+.rarity-legendary {
+  border-color: #f1d28a !important;
   box-shadow:
-    0 3px 12px rgba(185, 122, 24, 0.48),
-    inset 0 0 0 1.5px rgba(255, 245, 200, 0.7);
+    0 4px 16px rgba(201, 164, 92, 0.42),
+    inset 0 0 0 1px rgba(241, 210, 138, 0.55);
 }
 
-.crest-card.rarity-epic {
-  border-color: #c299ff;
+.crest-card.rarity-epic,
+.rarity-epic {
+  border-color: #a980ff !important;
   box-shadow:
-    0 3px 10px rgba(114, 62, 198, 0.42),
-    inset 0 0 0 1px rgba(237, 224, 255, 0.55);
+    0 4px 14px rgba(155, 107, 255, 0.36),
+    inset 0 0 0 1px rgba(196, 181, 253, 0.45);
 }
 
-.crest-card.rarity-rare {
-  border-color: #7cc4ff;
+.crest-card.rarity-rare,
+.rarity-rare {
+  border-color: #5cb4ff !important;
+  box-shadow:
+    0 4px 12px rgba(78, 168, 255, 0.32),
+    inset 0 0 0 1px rgba(144, 213, 255, 0.4);
 }
 
-/* Custom sleek fantasy scrollbar */
-.scroll-fantasy {
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(139, 96, 36, 0.48) transparent;
-}
-
-.scroll-fantasy::-webkit-scrollbar {
-  width: 4px;
-}
-
-.scroll-fantasy::-webkit-scrollbar-thumb {
-  background: rgba(139, 96, 36, 0.48);
-  border-radius: 99px;
-}
-
-/* Map Landmark Floating Label Pill */
+/* ==========================================================================
+   MAP LANDMARKS, BADGES & SCROLLBARS
+   ========================================================================== */
 .landmark-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(46, 31, 21, 0.92) 0%, rgba(25, 17, 12, 0.95) 100%);
-  border: 1.5px solid #e7c274;
-  color: #fff3d6;
+  padding: 4px 11px;
+  border-radius: 8px;
+  background: linear-gradient(
+    180deg,
+    rgba(17, 28, 44, 0.92) 0%,
+    rgba(9, 11, 16, 0.96) 100%
+  );
+  border: 1.5px solid rgba(201, 164, 92, 0.78);
+  color: var(--ivory);
   font-family: var(--font-display);
   font-size: 11px;
   font-weight: 700;
   text-shadow: 0 1px 4px #000;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(241, 210, 138, 0.25);
   white-space: nowrap;
 }
 
@@ -286,18 +383,42 @@ body,
   width: 17px;
   height: 17px;
   border-radius: 50%;
-  background: linear-gradient(180deg, #ff5e5e 0%, #c91f1f 100%);
-  border: 1.5px solid #ffe49c;
+  background: linear-gradient(180deg, #e04654 0%, #991b27 100%);
+  border: 1.5px solid var(--gold-luminous);
   color: #fff;
   font-size: 10px;
   font-weight: 900;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
 }
 
-/* Animations */
+.scroll-fantasy {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 164, 92, 0.42) transparent;
+}
+
+.scroll-fantasy::-webkit-scrollbar {
+  width: 4px;
+}
+
+.scroll-fantasy::-webkit-scrollbar-thumb {
+  background: rgba(201, 164, 92, 0.42);
+  border-radius: 99px;
+}
+
+.gold-text-gradient {
+  background: linear-gradient(180deg, #fff8e2 0%, #f1d28a 48%, #b3863a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ==========================================================================
+   REFINED ANIMATIONS (Respecting Reduced Motion)
+   ========================================================================== */
 @keyframes floatSlow {
   0%,
   100% {
@@ -311,12 +432,12 @@ body,
 @keyframes pulseAura {
   0%,
   100% {
-    opacity: 0.6;
+    opacity: 0.52;
     transform: scale(1);
   }
   50% {
-    opacity: 1;
-    transform: scale(1.08);
+    opacity: 0.96;
+    transform: scale(1.06);
   }
 }
 
@@ -329,7 +450,7 @@ body,
     opacity: 0.85;
   }
   80% {
-    opacity: 0.55;
+    opacity: 0.5;
   }
   100% {
     transform: translateY(-130px) translateX(18px) scale(0.2);
@@ -337,17 +458,26 @@ body,
   }
 }
 
+@keyframes goldShimmer {
+  0% {
+    background-position: -140% 0;
+  }
+  100% {
+    background-position: 240% 0;
+  }
+}
+
 .animate-float-slow {
-  animation: floatSlow 3.4s ease-in-out infinite;
+  animation: floatSlow 3.5s ease-in-out infinite;
 }
 
 .animate-pulse-aura {
-  animation: pulseAura 2.2s ease-in-out infinite;
+  animation: pulseAura 2.4s ease-in-out infinite;
 }
 
-.gold-text-gradient {
-  background: linear-gradient(180deg, #fff6d6 0%, #f5d88e 48%, #c99742 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-pulse-aura {
+    animation: none !important;
+  }
 }

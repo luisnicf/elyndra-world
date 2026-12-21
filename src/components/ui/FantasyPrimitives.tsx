@@ -1,20 +1,97 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Star, Sparkles, Sun, Leaf, Moon, Orbit, Check, Lock } from 'lucide-react';
+import {
+  IconSun,
+  IconLeaf,
+  IconMoon,
+  IconOrbit,
+  IconCheck,
+  IconLock,
+  IconMagic,
+  IconStar,
+} from '@/components/ui/ElyndraIcons';
 import { ptBR } from '@/i18n/pt-BR';
 import type { FactionId, HeroDefinition, HeroInstance, Rarity } from '@/types/game';
+
+/** Elven-Medieval Corner Filigree & Diamond Midpoints (matching the Official Login Panel) */
+export function OrnamentalCorners({ color = '#C9A45C', size = 22 }: { color?: string; size?: number }) {
+  const cornerSvg = (
+    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <path
+        d="M2 26V8C2 4.5 4.5 2 8 2H26"
+        stroke={color}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M6 20C6 12 12 6 20 6"
+        stroke="#F1D28A"
+        strokeWidth="1.1"
+        strokeOpacity="0.7"
+      />
+      <polygon points="4,4 9,4 4,9" fill="#F1D28A" fillOpacity="0.85" />
+    </svg>
+  );
+
+  return (
+    <>
+      <span style={{ position: 'absolute', top: -1, left: -1, pointerEvents: 'none', zIndex: 4 }}>
+        {cornerSvg}
+      </span>
+      <span
+        style={{
+          position: 'absolute',
+          top: -1,
+          right: -1,
+          transform: 'scaleX(-1)',
+          pointerEvents: 'none',
+          zIndex: 4,
+        }}
+      >
+        {cornerSvg}
+      </span>
+      <span
+        style={{
+          position: 'absolute',
+          bottom: -1,
+          left: -1,
+          transform: 'scaleY(-1)',
+          pointerEvents: 'none',
+          zIndex: 4,
+        }}
+      >
+        {cornerSvg}
+      </span>
+      <span
+        style={{
+          position: 'absolute',
+          bottom: -1,
+          right: -1,
+          transform: 'scale(-1)',
+          pointerEvents: 'none',
+          zIndex: 4,
+        }}
+      >
+        {cornerSvg}
+      </span>
+    </>
+  );
+}
 
 export function OrnatePanel({
   children,
   className = '',
+  ornate = false,
   style,
 }: {
   children: React.ReactNode;
   className?: string;
+  ornate?: boolean;
   style?: React.CSSProperties;
 }) {
   return (
     <div className={`fantasy-panel ${className}`} style={style}>
+      {ornate && <OrnamentalCorners />}
       {children}
     </div>
   );
@@ -31,7 +108,7 @@ export function FantasyButton({
   style,
 }: {
   children: React.ReactNode;
-  variant?: 'gold' | 'crystal' | 'emerald' | 'astral' | 'ghost' | 'crimson';
+  variant?: 'gold' | 'crystal' | 'arcane' | 'emerald' | 'astral' | 'ghost' | 'crimson';
   size?: 'sm' | 'md' | 'lg';
   className?: string;
   disabled?: boolean;
@@ -42,8 +119,8 @@ export function FantasyButton({
   const variantClass =
     variant === 'gold'
       ? ''
-      : variant === 'crystal'
-        ? 'fantasy-btn-crystal'
+      : variant === 'crystal' || variant === 'arcane'
+        ? 'fantasy-btn-arcane'
         : variant === 'emerald'
           ? 'fantasy-btn-emerald'
           : variant === 'astral'
@@ -54,10 +131,10 @@ export function FantasyButton({
 
   const pad =
     size === 'sm'
-      ? { padding: '7px 12px', fontSize: '12px' }
+      ? { padding: '7px 12px', fontSize: '11.5px' }
       : size === 'lg'
-        ? { padding: '13px 24px', fontSize: '16px' }
-        : { padding: '10px 16px', fontSize: '13px' };
+        ? { padding: '13px 22px', fontSize: '14.5px' }
+        : { padding: '10px 16px', fontSize: '12.5px' };
 
   return (
     <button
@@ -72,33 +149,77 @@ export function FantasyButton({
   );
 }
 
+export function ProgressBar({
+  value,
+  max = 100,
+  tone = 'gold',
+  height = 7,
+}: {
+  value: number;
+  max?: number;
+  tone?: 'gold' | 'magic' | 'emerald' | 'crimson' | 'violet';
+  height?: number;
+}) {
+  const pct = Math.max(0, Math.min(100, (value / Math.max(1, max)) * 100));
+  const gradients: Record<typeof tone, string> = {
+    gold: 'linear-gradient(90deg, #9a7432, #F1D28A)',
+    magic: 'linear-gradient(90deg, #2563eb, #90D5FF)',
+    emerald: 'linear-gradient(90deg, #15803d, #4ade80)',
+    crimson: 'linear-gradient(90deg, #991b1b, #f87171)',
+    violet: 'linear-gradient(90deg, #6d28d9, #c4b5fd)',
+  };
+
+  return (
+    <div
+      style={{
+        height,
+        width: '100%',
+        borderRadius: 99,
+        background: 'rgba(9, 11, 16, 0.85)',
+        border: '1px solid rgba(201, 164, 92, 0.28)',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        style={{
+          height: '100%',
+          width: `${pct}%`,
+          background: gradients[tone],
+          borderRadius: 99,
+          transition: 'width 0.25s ease',
+        }}
+      />
+    </div>
+  );
+}
+
 export const FACTION_META: Record<
   FactionId,
   { color: string; bg: string; ring: string; icon: React.ReactNode }
 > = {
   solaris: {
-    color: '#ffe299',
-    bg: 'radial-gradient(circle, #d99326 0%, #7d4c0f 100%)',
-    ring: '#f5d170',
-    icon: <Sun size={13} />,
+    color: '#F1D28A',
+    bg: 'radial-gradient(circle, #9a7228 0%, #3d2a0d 100%)',
+    ring: '#C9A45C',
+    icon: <IconSun size={13} />,
   },
   sylvan: {
-    color: '#8ef5be',
-    bg: 'radial-gradient(circle, #21a66a 0%, #0f5737 100%)',
-    ring: '#5ee8a2',
-    icon: <Leaf size={13} />,
+    color: '#6EE7B7',
+    bg: 'radial-gradient(circle, #187a58 0%, #0b3627 100%)',
+    ring: '#2EC492',
+    icon: <IconLeaf size={13} />,
   },
   arcanum: {
-    color: '#dfb8ff',
-    bg: 'radial-gradient(circle, #7c3aed 0%, #3d157a 100%)',
-    ring: '#c084fc',
-    icon: <Moon size={13} />,
+    color: '#C4B5FD',
+    bg: 'radial-gradient(circle, #6032b8 0%, #271054 100%)',
+    ring: '#9B6BFF',
+    icon: <IconMoon size={13} />,
   },
   astral: {
-    color: '#a3e4ff',
-    bg: 'radial-gradient(circle, #2682c4 0%, #113e69 100%)',
-    ring: '#7dd3fc',
-    icon: <Orbit size={13} />,
+    color: '#90D5FF',
+    bg: 'radial-gradient(circle, #1e64a8 0%, #0c2647 100%)',
+    ring: '#4EA8FF',
+    icon: <IconOrbit size={13} />,
   },
 };
 
@@ -124,7 +245,7 @@ export function FactionBadge({
         color: m.color,
         background: m.bg,
         border: `1.5px solid ${m.ring}`,
-        boxShadow: '0 1px 4px rgba(0,0,0,0.55)',
+        boxShadow: '0 2px 6px rgba(0,0,0,0.65)',
       }}
     >
       {m.icon}
@@ -135,9 +256,9 @@ export function FactionBadge({
 
 export function RarityBadge({ rarity }: { rarity: Rarity }) {
   const styles: Record<Rarity, { color: string; bg: string }> = {
-    legendary: { color: '#ffe6a3', bg: 'rgba(186, 130, 32, 0.34)' },
-    epic: { color: '#e2c4ff', bg: 'rgba(124, 58, 237, 0.32)' },
-    rare: { color: '#a8d5ff', bg: 'rgba(37, 99, 235, 0.3)' },
+    legendary: { color: '#F1D28A', bg: 'rgba(201, 164, 92, 0.22)' },
+    epic: { color: '#C4B5FD', bg: 'rgba(155, 107, 255, 0.22)' },
+    rare: { color: '#90D5FF', bg: 'rgba(78, 168, 255, 0.22)' },
   };
   return (
     <span
@@ -167,20 +288,17 @@ export function RarityStars({
   size?: number;
   crimson?: boolean;
 }) {
-  const fill = crimson ? '#ff5f6d' : '#ffd86b';
-  const stroke = crimson ? '#7f1d1d' : '#784808';
+  const fill = crimson ? '#F1D28A' : '#F1D28A';
+  const stroke = crimson ? '#9a6e22' : '#7a5c28';
   return (
     <span style={{ display: 'inline-flex', gap: 1, alignItems: 'center' }}>
       {Array.from({ length: stars }).map((_, idx) => (
-        <Star key={idx} size={size} fill={fill} color={stroke} strokeWidth={1.6} />
+        <IconStar key={idx} size={size} fill={fill} color={stroke} />
       ))}
     </span>
   );
 }
 
-/**
- * Compact Crest-framed Hero Tile (inspired by classic warm-parchment AFK hero grids)
- */
 export function CrestHeroTile({
   hero,
   instance,
@@ -205,12 +323,12 @@ export function CrestHeroTile({
       style={{
         display: 'block',
         width: '100%',
-        height: 98,
+        height: 102,
         padding: 0,
         cursor: 'pointer',
         textAlign: 'left',
-        borderColor: selected ? '#8cf2ff' : undefined,
-        filter: locked ? 'grayscale(0.82) brightness(0.72)' : 'none',
+        borderColor: selected ? '#90D5FF' : undefined,
+        filter: locked ? 'grayscale(0.84) brightness(0.68)' : 'none',
       }}
     >
       <img
@@ -227,7 +345,6 @@ export function CrestHeroTile({
         }}
       />
 
-      {/* Top gradient + Level + Faction emblem */}
       <div
         style={{
           position: 'absolute',
@@ -235,7 +352,7 @@ export function CrestHeroTile({
           left: 0,
           right: 0,
           padding: '3px 4px 10px',
-          background: 'linear-gradient(180deg, rgba(16,10,8,0.86) 0%, transparent 100%)',
+          background: 'linear-gradient(180deg, rgba(9,11,16,0.9) 0%, transparent 100%)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -246,21 +363,20 @@ export function CrestHeroTile({
           style={{
             fontSize: 10,
             fontWeight: 800,
-            color: '#fff4d6',
-            textShadow: '0 1px 3px #000, 0 0 2px #000',
+            color: '#F1D28A',
+            textShadow: '0 1px 3px #000',
           }}
         >
           Nv.{instance.level}
         </span>
       </div>
 
-      {/* Deployed green checkmark */}
       {deployed && (
         <div
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'rgba(12, 30, 18, 0.32)',
+            background: 'rgba(12, 32, 48, 0.34)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -268,23 +384,22 @@ export function CrestHeroTile({
         >
           <div
             style={{
-              width: 30,
-              height: 30,
+              width: 28,
+              height: 28,
               borderRadius: '50%',
-              background: 'rgba(34, 197, 94, 0.92)',
-              border: '2px solid #dcfce7',
+              background: 'linear-gradient(180deg, #2EC492 0%, #157a59 100%)',
+              border: '1.5px solid #EDE8DC',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 2px 10px rgba(0,0,0,0.6)',
+              boxShadow: '0 2px 10px rgba(0,0,0,0.7)',
             }}
           >
-            <Check size={18} color="#fff" strokeWidth={3.2} />
+            <IconCheck size={15} color="#fff" />
           </div>
         </div>
       )}
 
-      {/* Locked overlay */}
       {locked && (
         <div
           style={{
@@ -300,20 +415,19 @@ export function CrestHeroTile({
               width: 26,
               height: 26,
               borderRadius: '50%',
-              background: 'rgba(18, 12, 10, 0.85)',
-              border: '1.5px solid #e0b65c',
+              background: 'rgba(9, 11, 16, 0.88)',
+              border: '1.5px solid #C9A45C',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#ffe299',
+              color: '#F1D28A',
             }}
           >
-            <Lock size={13} />
+            <IconLock size={13} />
           </div>
         </div>
       )}
 
-      {/* Bottom Name & Stars Ribbon */}
       <div
         style={{
           position: 'absolute',
@@ -321,19 +435,19 @@ export function CrestHeroTile({
           left: 0,
           right: 0,
           padding: '12px 3px 4px',
-          background: 'linear-gradient(180deg, transparent 0%, rgba(15,10,8,0.92) 62%)',
+          background: 'linear-gradient(180deg, transparent 0%, rgba(9,11,16,0.95) 62%)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
         }}
       >
-        <RarityStars stars={instance.stars} size={9} crimson={instance.stars >= 2} />
+        <RarityStars stars={instance.stars} size={9} />
         <span
           className="font-display"
           style={{
             fontSize: 9.5,
             fontWeight: 700,
-            color: '#fff4dc',
+            color: '#EDE8DC',
             lineHeight: 1.15,
             marginTop: 1,
             textShadow: '0 1px 2px #000',
@@ -346,9 +460,6 @@ export function CrestHeroTile({
   );
 }
 
-/**
- * Circular Medallion Faction Filter Bar (wood-framed bottom pill tray)
- */
 export function FactionMedallionBar({
   value,
   onChange,
@@ -356,12 +467,18 @@ export function FactionMedallionBar({
   value: FactionId | 'all';
   onChange: (next: FactionId | 'all') => void;
 }) {
-  const items: { id: FactionId | 'all'; label: string; icon?: React.ReactNode; bg: string; ring: string }[] = [
+  const items: {
+    id: FactionId | 'all';
+    label: string;
+    icon?: React.ReactNode;
+    bg: string;
+    ring: string;
+  }[] = [
     {
       id: 'all',
       label: 'ALL',
-      bg: 'radial-gradient(circle, #5e442c 0%, #2a1c12 100%)',
-      ring: '#ffe299',
+      bg: 'radial-gradient(circle, #1c2c44 0%, #090b10 100%)',
+      ring: '#F1D28A',
     },
     { id: 'solaris', label: 'Solar', icon: FACTION_META.solaris.icon, bg: FACTION_META.solaris.bg, ring: FACTION_META.solaris.ring },
     { id: 'sylvan', label: 'Silvestre', icon: FACTION_META.sylvan.icon, bg: FACTION_META.sylvan.bg, ring: FACTION_META.sylvan.ring },
@@ -376,11 +493,11 @@ export function FactionMedallionBar({
         alignItems: 'center',
         justifyContent: 'center',
         gap: 10,
-        padding: '6px 12px',
+        padding: '6px 14px',
         borderRadius: 999,
-        background: 'linear-gradient(180deg, #4b3321 0%, #2b1c12 100%)',
-        border: '1.5px solid #b88b4a',
-        boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.5), 0 3px 10px rgba(0,0,0,0.35)',
+        background: 'linear-gradient(180deg, rgba(17,28,44,0.95) 0%, rgba(9,11,16,0.98) 100%)',
+        border: '1.5px solid rgba(201,164,92,0.58)',
+        boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.6), 0 4px 12px rgba(0,0,0,0.45)',
       }}
     >
       {items.map((it) => {
@@ -396,9 +513,9 @@ export function FactionMedallionBar({
               height: 34,
               borderRadius: '50%',
               background: it.bg,
-              border: active ? `2.5px solid #fff3c4` : `1.5px solid ${it.ring}88`,
-              boxShadow: active ? `0 0 12px ${it.ring}` : 'none',
-              color: '#fff6e5',
+              border: active ? '2px solid #F1D28A' : `1.5px solid ${it.ring}88`,
+              boxShadow: active ? `0 0 14px ${it.ring}` : 'none',
+              color: '#EDE8DC',
               fontWeight: 800,
               fontSize: 10,
               display: 'flex',
@@ -419,21 +536,24 @@ export function FactionMedallionBar({
 
 export function AmbientParticlesOverlay({
   count = 14,
-  color = '#ffe299',
+  color = '#F1D28A',
+  secondaryColor = '#4EA8FF',
 }: {
   count?: number;
   color?: string;
+  secondaryColor?: string;
 }) {
   const motes = React.useMemo(
     () =>
       Array.from({ length: count }).map((_, i) => ({
         left: `${(i * 37 + 11) % 94}%`,
         bottom: `${(i * 23) % 65}%`,
-        size: 3 + (i % 4) * 1.5,
-        duration: 4.5 + (i % 5) * 1.1,
+        size: 2.5 + (i % 4) * 1.4,
+        duration: 4.8 + (i % 5) * 1.1,
         delay: (i % 6) * 0.7,
+        tint: i % 3 === 0 ? secondaryColor : color,
       })),
-    [count]
+    [count, color, secondaryColor]
   );
 
   return (
@@ -456,8 +576,8 @@ export function AmbientParticlesOverlay({
             width: m.size,
             height: m.size,
             borderRadius: '50%',
-            background: color,
-            boxShadow: `0 0 ${m.size * 3}px ${color}`,
+            background: m.tint,
+            boxShadow: `0 0 ${m.size * 3}px ${m.tint}`,
             animation: `moteDrift ${m.duration}s linear ${m.delay}s infinite`,
             opacity: 0,
           }}
@@ -473,10 +593,10 @@ export function ToastBanner({
   toast: { id: string; text: string; tone: 'gold' | 'emerald' | 'crimson' | 'astral' } | null;
 }) {
   const toneColors = {
-    gold: { border: '#ffe299', color: '#ffefc2' },
-    emerald: { border: '#4ade80', color: '#bbf7d0' },
-    crimson: { border: '#f87171', color: '#fecaca' },
-    astral: { border: '#93c5fd', color: '#dbeafe' },
+    gold: { border: '#F1D28A', color: '#F1D28A' },
+    emerald: { border: '#2EC492', color: '#6EE7B7' },
+    crimson: { border: '#C93D4F', color: '#FCA5A5' },
+    astral: { border: '#4EA8FF', color: '#90D5FF' },
   };
 
   return (
@@ -489,7 +609,7 @@ export function ToastBanner({
           exit={{ opacity: 0, y: -12, scale: 0.96 }}
           style={{
             position: 'absolute',
-            top: 64,
+            top: 66,
             left: 16,
             right: 16,
             zIndex: 95,
@@ -504,16 +624,16 @@ export function ToastBanner({
               alignItems: 'center',
               gap: 8,
               padding: '9px 16px',
-              borderRadius: 12,
-              background: 'rgba(34, 22, 14, 0.96)',
+              borderRadius: 10,
+              background: 'rgba(9, 11, 16, 0.96)',
               border: `1.5px solid ${toneColors[toast.tone].border}`,
               color: toneColors[toast.tone].color,
               fontSize: 12.5,
               fontWeight: 700,
-              boxShadow: '0 10px 28px rgba(0,0,0,0.65)',
+              boxShadow: '0 10px 30px rgba(0,0,0,0.75)',
             }}
           >
-            <Sparkles size={14} />
+            <IconMagic size={15} />
             {toast.text}
           </div>
         </motion.div>

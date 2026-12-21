@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Swords,
-  Hourglass,
-  Map as MapIcon,
-  Backpack,
-  Store,
-  ScrollText,
-  Lock,
-  Check,
-  Crown,
-  X,
-} from 'lucide-react';
+  IconSwords,
+  IconHourglass,
+  IconCompass,
+  IconBackpack,
+  IconStore,
+  IconScroll,
+  IconLock,
+  IconCheck,
+  IconCrown,
+  IconClose,
+  IconShield,
+  IconMagic,
+} from '@/components/ui/ElyndraIcons';
 import { HERO_MAP } from '@/data/heroes/heroes';
 import { QUESTS } from '@/data/quests/quests';
 import { ALL_STAGES, CAMPAIGN_CHAPTERS, STAGE_MAP } from '@/data/stages/campaign';
@@ -184,7 +186,7 @@ export function CampaignScreen() {
         }}
       >
         <FloatingRibbonBtn
-          icon={<Store size={18} />}
+          icon={<IconStore size={18} />}
           label="Vendedores"
           onClick={() => setShopModalOpen(true)}
         />
@@ -198,13 +200,13 @@ export function CampaignScreen() {
             textAlign: 'center',
           }}
         >
-          <span style={{ fontSize: 11, color: '#ffe299' }}>{chapter.name}</span>
+          <span style={{ fontSize: 11, color: '#F1D28A' }}>{chapter.name}</span>
           <span
             style={{
               fontSize: 9.5,
               fontFamily: 'var(--font-body)',
-              color: '#e6d3b3',
-              fontWeight: 500,
+              color: '#8993A5',
+              fontWeight: 600,
             }}
           >
             Fase {activeStage.id} · {activeStage.name}
@@ -212,7 +214,7 @@ export function CampaignScreen() {
         </div>
 
         <FloatingRibbonBtn
-          icon={<ScrollText size={18} />}
+          icon={<IconScroll size={18} />}
           label="Missões"
           badge={claimableQuests > 0}
           onClick={() => setQuestsModalOpen(true)}
@@ -319,13 +321,13 @@ export function CampaignScreen() {
                     }}
                   >
                     {!unlocked ? (
-                      <Lock size={12} />
+                      <IconLock size={12} />
                     ) : cleared ? (
-                      <Check size={14} strokeWidth={3} />
+                      <IconCheck size={14} />
                     ) : st.isBossStage ? (
-                      <Crown size={15} color="#ffe299" />
+                      <IconCrown size={15} color="#F1D28A" />
                     ) : (
-                      <Swords size={13} />
+                      <IconSwords size={13} />
                     )}
                   </div>
                 )}
@@ -378,21 +380,32 @@ export function CampaignScreen() {
               position: 'absolute',
               left: 2,
               top: 10,
-              padding: '2px 8px',
-              borderRadius: 99,
-              background: 'rgba(24, 15, 10, 0.72)',
-              border: '1px solid rgba(224, 182, 92, 0.45)',
-              color: '#ffe6a8',
+              padding: '3px 9px',
+              borderRadius: 8,
+              background: 'rgba(9, 11, 16, 0.84)',
+              border: '1px solid rgba(201, 164, 92, 0.45)',
+              color: '#F1D28A',
               fontSize: 9.5,
               fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
               pointerEvents: 'none',
             }}
           >
-            {isSkirmish
-              ? '⚔ Patrulha em combate...'
-              : isLootFlying
-                ? '✨ Coletando espólios AFK!'
-                : '🛡 Equipe patrulhando'}
+            {isSkirmish ? (
+              <>
+                <IconSwords size={12} color="#F1D28A" /> Patrulha em combate
+              </>
+            ) : isLootFlying ? (
+              <>
+                <IconMagic size={12} color="#4EA8FF" /> Coletando espólios AFK
+              </>
+            ) : (
+              <>
+                <IconShield size={12} color="#6EE7B7" /> Equipe patrulhando
+              </>
+            )}
           </div>
 
           {/* Autonomous Marching 5-Hero Squad */}
@@ -623,15 +636,15 @@ export function CampaignScreen() {
             <span
               style={{
                 marginTop: -6,
-                padding: '2px 7px',
-                borderRadius: 99,
-                background: 'rgba(26, 16, 10, 0.92)',
-                border: '1px solid #e0b65c',
-                color: '#ffe299',
+                padding: '2px 8px',
+                borderRadius: 8,
+                background: 'rgba(9, 11, 16, 0.92)',
+                border: '1px solid #C9A45C',
+                color: '#F1D28A',
                 fontSize: 9.5,
                 fontWeight: 800,
                 whiteSpace: 'nowrap',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.65)',
+                boxShadow: '0 2px 10px rgba(0,0,0,0.7)',
               }}
             >
               {formatAfkDuration(afkPending.cappedMinutes)} · +{formatNumber(afkPending.gold)}
@@ -639,7 +652,7 @@ export function CampaignScreen() {
           </motion.button>
         </div>
 
-        {/* Bottom Iconic Action Row: Mapa · Mochila · [INÍCIO] · Rápidas */}
+        {/* Bottom Action Row: Mapa · Mochila · [INÍCIO] · Rápidas */}
         <div
           style={{
             width: '100%',
@@ -650,34 +663,34 @@ export function CampaignScreen() {
           }}
         >
           <MiniDockBtn
-            icon={<MapIcon size={18} />}
+            icon={<IconCompass size={18} />}
             label="Mapa"
             onClick={() => setWorldMapOpen(true)}
           />
           <MiniDockBtn
-            icon={<Backpack size={18} />}
+            icon={<IconBackpack size={18} />}
             label="Mochila"
             onClick={() => navigate('inventory')}
           />
 
           <FantasyButton
-            variant="crystal"
+            variant="gold"
             size="lg"
             disabled={!isStageUnlocked(activeStage.id)}
             onClick={() => openPreBattle(activeStage.id)}
             style={{
               flex: 1,
               padding: '12px 16px',
-              fontSize: 16,
-              letterSpacing: '0.06em',
+              fontSize: 15,
+              letterSpacing: '0.08em',
             }}
           >
-            <Swords size={18} />
-            {isStageUnlocked(activeStage.id) ? 'Início' : 'Bloqueada'}
+            <IconSwords size={17} />
+            {isStageUnlocked(activeStage.id) ? 'INÍCIO' : 'BLOQUEADA'}
           </FantasyButton>
 
           <MiniDockBtn
-            icon={<Hourglass size={18} />}
+            icon={<IconHourglass size={18} />}
             label="Rápidas"
             onClick={() => quickClaimAfk()}
           />
@@ -708,26 +721,24 @@ export function CampaignScreen() {
               initial={{ scale: 0.92 }}
               animate={{ scale: 1 }}
               onClick={(e) => e.stopPropagation()}
-              className="parchment-surface"
+              className="fantasy-panel"
               style={{
                 width: '100%',
-                borderRadius: 18,
-                border: '2.5px solid #9c7444',
                 overflow: 'hidden',
               }}
             >
               <div
                 style={{
                   padding: '10px 14px',
-                  background: 'linear-gradient(180deg, #4b311e 0%, #2c1c12 100%)',
-                  borderBottom: '2px solid #b5894a',
+                  background: 'linear-gradient(180deg, rgba(17,28,44,0.96) 0%, rgba(9,11,16,0.96) 100%)',
+                  borderBottom: '1px solid rgba(201,164,92,0.48)',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  color: '#ffe299',
+                  color: '#F1D28A',
                 }}
               >
-                <span className="font-display" style={{ fontSize: 15, fontWeight: 700 }}>
+                <span className="font-display" style={{ fontSize: 14.5, fontWeight: 700 }}>
                   Mapa do Mundo de Elyndra
                 </span>
                 <button
@@ -737,16 +748,16 @@ export function CampaignScreen() {
                     width: 28,
                     height: 28,
                     borderRadius: 8,
-                    border: '1px solid #b5894a',
-                    background: 'rgba(20,12,8,0.75)',
-                    color: '#ffe299',
+                    border: '1px solid rgba(201,164,92,0.5)',
+                    background: 'rgba(9,11,16,0.85)',
+                    color: '#F1D28A',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <X size={15} />
+                  <IconClose size={14} />
                 </button>
               </div>
               <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -853,14 +864,14 @@ function FloatingRibbonBtn({
           position: 'relative',
           width: 40,
           height: 40,
-          borderRadius: 12,
-          background: 'linear-gradient(180deg, #5e3e27 0%, #2f1e13 100%)',
-          border: '2px solid #e0b65c',
+          borderRadius: 10,
+          background: 'linear-gradient(180deg, rgba(17,28,44,0.95) 0%, rgba(9,11,16,0.96) 100%)',
+          border: '1.5px solid #C9A45C',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: '#ffe299',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.6)',
+          color: '#F1D28A',
+          boxShadow: '0 4px 14px rgba(0,0,0,0.7)',
         }}
       >
         {icon}
@@ -909,14 +920,14 @@ function MiniDockBtn({
         style={{
           width: 42,
           height: 42,
-          borderRadius: 12,
-          background: 'linear-gradient(180deg, #5c3c24 0%, #2b1b11 100%)',
-          border: '1.5px solid #d9ab5b',
+          borderRadius: 10,
+          background: 'linear-gradient(180deg, rgba(17,28,44,0.95) 0%, rgba(9,11,16,0.96) 100%)',
+          border: '1.5px solid #C9A45C',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: '#ffe299',
-          boxShadow: '0 4px 10px rgba(0,0,0,0.6)',
+          color: '#F1D28A',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.68)',
         }}
       >
         {icon}

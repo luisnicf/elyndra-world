@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Sword, Shield, Gem, Sparkles, ArrowUpCircle, Package } from 'lucide-react';
+import {
+  IconSword,
+  IconShield,
+  IconCrystal,
+  IconMagic,
+  IconUpgrade,
+  IconBackpack,
+} from '@/components/ui/ElyndraIcons';
 import { EQUIPMENT_MAP } from '@/data/equipment/equipment';
 import { HEROES, HERO_MAP } from '@/data/heroes/heroes';
 import { ptBR } from '@/i18n/pt-BR';
@@ -30,12 +37,11 @@ export function InventoryScreen() {
 
   return (
     <div
+      className="obsidian-surface"
       style={{
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
-        background:
-          'radial-gradient(circle at 50% 0%, rgba(28,42,74,0.45) 0%, #070b14 68%)',
         overflow: 'hidden',
       }}
     >
@@ -115,7 +121,7 @@ export function InventoryScreen() {
             const stats = getEquipmentStats(eq);
             const enhanceCost = getEnhanceCost(eq.enhanceLevel);
             const owner = eq.equippedByHeroId ? HERO_MAP[eq.equippedByHeroId] : null;
-            const Icon = tpl.slot === 'weapon' ? Sword : tpl.slot === 'armor' ? Shield : Gem;
+            const Icon = tpl.slot === 'weapon' ? IconSword : tpl.slot === 'armor' ? IconShield : IconCrystal;
 
             return (
               <OrnatePanel key={eq.instanceId} className={`rarity-${tpl.rarity}`} style={{ padding: 12 }}>
@@ -168,7 +174,7 @@ export function InventoryScreen() {
                     }
                     style={{ flex: 1 }}
                   >
-                    <Package size={13} />
+                    <IconBackpack size={13} />
                     {owner ? 'Reatribuir' : 'Equipar Herói'}
                   </FantasyButton>
 
@@ -178,7 +184,7 @@ export function InventoryScreen() {
                     onClick={() => enhanceItem(eq.instanceId)}
                     style={{ flex: 1 }}
                   >
-                    <ArrowUpCircle size={13} />
+                    <IconUpgrade size={13} />
                     +{eq.enhanceLevel + 1} ({formatNumber(enhanceCost.gold)})
                   </FantasyButton>
                 </div>
@@ -237,8 +243,8 @@ export function InventoryScreen() {
 function MaterialCard({ name, qty, desc }: { name: string; qty: string; desc: string }) {
   return (
     <OrnatePanel style={{ padding: 12 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#f5d88e' }}>
-        <Sparkles size={15} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#F1D28A' }}>
+        <IconMagic size={15} />
         <span className="font-display" style={{ fontSize: 12.5, fontWeight: 700 }}>
           {name}
         </span>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { Store, ScrollText, Compass } from 'lucide-react';
+import { IconStore, IconScroll, IconCompass } from '@/components/ui/ElyndraIcons';
 import { QUESTS } from '@/data/quests/quests';
 import { AudioService } from '@/services/AudioService';
 import { useGameStore } from '@/store/useGameStore';
@@ -154,16 +154,16 @@ export function WildsScreen() {
         }}
       >
         <CornerBtn
-          icon={<Store size={17} />}
+          icon={<IconStore size={17} />}
           label="Vendedores"
           onClick={() => setShopModalOpen(true)}
         />
         <div className="landmark-pill" style={{ padding: '4px 13px', fontSize: 11.5 }}>
-          <Compass size={13} color="#8cf2ff" />
+          <IconCompass size={13} color="#4EA8FF" />
           Terras Selvagens
         </div>
         <CornerBtn
-          icon={<ScrollText size={17} />}
+          icon={<IconScroll size={17} />}
           label="Missões"
           badge={claimableQuests > 0}
           onClick={() => setQuestsModalOpen(true)}
@@ -287,11 +287,11 @@ export function WildsScreen() {
                       padding: '3px 9px',
                       borderRadius: 8,
                       background: isHighlighted
-                        ? 'linear-gradient(180deg, rgba(112, 74, 34, 0.96) 0%, rgba(56, 35, 18, 0.98) 100%)'
-                        : 'linear-gradient(180deg, rgba(44, 29, 19, 0.9) 0%, rgba(22, 14, 9, 0.94) 100%)',
+                        ? 'linear-gradient(180deg, rgba(28, 44, 68, 0.96) 0%, rgba(12, 18, 29, 0.98) 100%)'
+                        : 'linear-gradient(180deg, rgba(17, 28, 44, 0.92) 0%, rgba(9, 11, 16, 0.96) 100%)',
                       border: isHighlighted
                         ? `1.5px solid ${lm.glowColor}`
-                        : '1.5px solid rgba(224, 182, 92, 0.8)',
+                        : '1.5px solid rgba(201, 164, 92, 0.8)',
                       boxShadow: isHighlighted
                         ? `0 4px 16px rgba(0,0,0,0.75), 0 0 14px ${lm.glowColor}88`
                         : '0 3px 10px rgba(0,0,0,0.72)',
@@ -413,14 +413,14 @@ function CornerBtn({
           position: 'relative',
           width: 40,
           height: 40,
-          borderRadius: 12,
-          background: 'linear-gradient(180deg, #5e3e27 0%, #2f1e13 100%)',
-          border: '2px solid #e0b65c',
+          borderRadius: 10,
+          background: 'linear-gradient(180deg, rgba(17,28,44,0.95) 0%, rgba(9,11,16,0.96) 100%)',
+          border: '1.5px solid #C9A45C',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: '#ffe299',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.65)',
+          color: '#F1D28A',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.68)',
         }}
       >
         {icon}

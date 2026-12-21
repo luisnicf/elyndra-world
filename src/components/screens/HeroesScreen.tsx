@@ -1,9 +1,16 @@
 import { useState } from 'react';
-import { Users, Backpack, Shield } from 'lucide-react';
+import {
+  IconUserCrest,
+  IconBackpack,
+  IconShield,
+} from '@/components/ui/ElyndraIcons';
 import { HEROES } from '@/data/heroes/heroes';
 import { useGameStore } from '@/store/useGameStore';
 import type { FactionId } from '@/types/game';
-import { CrestHeroTile, FactionMedallionBar } from '@/components/ui/FantasyPrimitives';
+import {
+  CrestHeroTile,
+  FactionMedallionBar,
+} from '@/components/ui/FantasyPrimitives';
 
 export function HeroesScreen() {
   const save = useGameStore((s) => s.save);
@@ -26,7 +33,7 @@ export function HeroesScreen() {
 
   return (
     <div
-      className="parchment-surface"
+      className="obsidian-surface"
       style={{
         flex: 1,
         display: 'flex',
@@ -34,21 +41,26 @@ export function HeroesScreen() {
         overflow: 'hidden',
       }}
     >
-      {/* Top Counter Ribbon (Screenshot #1 style) */}
+      {/* Top Counter Ribbon */}
       <div
         style={{
-          padding: '8px 12px 6px',
+          padding: '10px 14px 8px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          borderBottom: '1px solid rgba(156, 116, 68, 0.35)',
+          borderBottom: '1px solid rgba(201, 164, 92, 0.28)',
         }}
       >
-        <div
-          className="font-display"
-          style={{ fontSize: 15, fontWeight: 800, color: '#3b2415' }}
-        >
-          Heróis de Elyndra
+        <div>
+          <div
+            className="font-display"
+            style={{ fontSize: 15.5, fontWeight: 700, color: '#F1D28A' }}
+          >
+            Heróis de Elyndra
+          </div>
+          <div style={{ fontSize: 10.5, color: '#8993A5' }}>
+            Toque em um herói para evoluir, ascender ou equipar
+          </div>
         </div>
 
         <div
@@ -57,20 +69,20 @@ export function HeroesScreen() {
             alignItems: 'center',
             gap: 5,
             padding: '4px 10px',
-            borderRadius: 9,
-            background: 'linear-gradient(180deg, #5e3f27 0%, #3d2717 100%)',
-            border: '1.5px solid #b58749',
-            color: '#ffe8b2',
+            borderRadius: 8,
+            background: 'rgba(9, 11, 16, 0.85)',
+            border: '1px solid rgba(201, 164, 92, 0.55)',
+            color: '#F1D28A',
             fontSize: 11.5,
             fontWeight: 800,
           }}
         >
-          <Users size={13} color="#ffd86b" />
+          <IconUserCrest size={14} color="#F1D28A" />
           {unlockedCount}/{HEROES.length}
         </div>
       </div>
 
-      {/* Compact 4-Column Crest Portrait Grid on Warm Parchment (Screenshot #1!) */}
+      {/* 4-Column Crest Portrait Grid on Deep Obsidian-Navy Surface */}
       <div
         className="scroll-fantasy"
         style={{
@@ -78,7 +90,7 @@ export function HeroesScreen() {
           padding: '10px 10px 8px',
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
-          gridAutoRows: '98px',
+          gridAutoRows: '102px',
           gap: 8,
           alignContent: 'start',
         }}
@@ -102,30 +114,30 @@ export function HeroesScreen() {
         <FactionMedallionBar value={filter} onChange={setFilter} />
       </div>
 
-      {/* Wood-Framed Sub-Tab Strip (Formações · Heróis · Mochila — Screenshot #1!) */}
+      {/* Obsidian-Gold Sub-Tab Strip */}
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(3, 1fr)',
           gap: 6,
-          padding: '6px 10px',
-          background: 'linear-gradient(180deg, #573a25 0%, #362215 100%)',
-          borderTop: '2px solid #b58749',
+          padding: '7px 10px',
+          background: 'linear-gradient(180deg, #111c2c 0%, #090b10 100%)',
+          borderTop: '1px solid rgba(201, 164, 92, 0.42)',
         }}
       >
         <SubTabBtn
-          icon={<Shield size={13} />}
+          icon={<IconShield size={13} />}
           label="Formações"
           onClick={() => openPreBattle()}
         />
         <SubTabBtn
-          icon={<Users size={13} />}
+          icon={<IconUserCrest size={13} />}
           label="Heróis"
           active
           onClick={() => {}}
         />
         <SubTabBtn
-          icon={<Backpack size={13} />}
+          icon={<IconBackpack size={13} />}
           label="Mochila"
           onClick={() => navigate('inventory')}
         />
@@ -156,13 +168,13 @@ function SubTabBtn({
         justifyContent: 'center',
         gap: 5,
         padding: '7px 6px',
-        borderRadius: 9,
-        border: active ? '1.5px solid #ffe299' : '1px solid rgba(196,152,86,0.35)',
+        borderRadius: 8,
+        border: active ? '1px solid #F1D28A' : '1px solid rgba(201,164,92,0.28)',
         background: active
-          ? 'linear-gradient(180deg, #8c5c2e 0%, #57371b 100%)'
-          : 'rgba(26, 16, 10, 0.55)',
-        color: active ? '#fff4d4' : '#d6c09d',
-        fontSize: 11.5,
+          ? 'linear-gradient(180deg, rgba(201,164,92,0.25) 0%, rgba(17,28,44,0.95) 100%)'
+          : 'rgba(9, 11, 16, 0.7)',
+        color: active ? '#F1D28A' : '#8993A5',
+        fontSize: 11,
         fontWeight: 700,
         cursor: 'pointer',
       }}

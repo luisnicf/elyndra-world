@@ -1,21 +1,21 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Pause,
-  Play,
-  LogOut,
-  Sparkles,
-  Trophy,
-  Skull,
-  RotateCcw,
-  ChevronRight,
-  Coins,
-  Gem,
-  Package,
-  Crosshair,
-  Zap,
-  Clock,
-} from 'lucide-react';
+  IconPause,
+  IconPlay,
+  IconExit,
+  IconMagic,
+  IconTrophy,
+  IconSkull,
+  IconRetry,
+  IconChevronRight,
+  IconCoin,
+  IconCrystal,
+  IconChest,
+  IconTarget,
+  IconBolt,
+  IconClock,
+} from '@/components/ui/ElyndraIcons';
 import { EQUIPMENT_MAP } from '@/data/equipment/equipment';
 import { HERO_MAP } from '@/data/heroes/heroes';
 import { ALL_STAGES, STAGE_MAP } from '@/data/stages/campaign';
@@ -144,7 +144,7 @@ export function BattleScreen() {
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
-        background: '#0d0a08',
+        background: '#090B10',
         overflow: 'hidden',
       }}
     >
@@ -174,10 +174,10 @@ export function BattleScreen() {
             <div
               style={{
                 padding: '4px 10px',
-                borderRadius: 99,
-                background: 'rgba(28, 19, 13, 0.86)',
-                border: '1.5px solid #c99d56',
-                color: '#fff4dc',
+                borderRadius: 8,
+                background: 'rgba(9, 11, 16, 0.88)',
+                border: '1.5px solid #C9A45C',
+                color: '#EDE8DC',
                 fontSize: 12,
                 fontWeight: 800,
                 display: 'inline-flex',
@@ -185,17 +185,17 @@ export function BattleScreen() {
                 gap: 5,
               }}
             >
-              <Clock size={13} color="#ffe299" />
+              <IconClock size={13} color="#F1D28A" />
               {minStr}:{secStr}
             </div>
 
             <div
               style={{
                 padding: '4px 9px',
-                borderRadius: 99,
-                background: 'rgba(28, 19, 13, 0.84)',
-                border: '1px solid rgba(201,157,86,0.55)',
-                color: focusedEnemyName ? '#ffe299' : '#cbb99d',
+                borderRadius: 8,
+                background: 'rgba(9, 11, 16, 0.86)',
+                border: '1px solid rgba(201,164,92,0.52)',
+                color: focusedEnemyName ? '#F1D28A' : '#8993A5',
                 fontSize: 10.5,
                 fontWeight: 700,
                 display: 'inline-flex',
@@ -203,7 +203,7 @@ export function BattleScreen() {
                 gap: 4,
               }}
             >
-              <Crosshair size={11} />
+              <IconTarget size={11} color="#4EA8FF" />
               {focusedEnemyName ?? `Fase ${stage.id}`}
             </div>
           </div>
@@ -217,16 +217,16 @@ export function BattleScreen() {
               width: 32,
               height: 32,
               borderRadius: '50%',
-              background: 'rgba(28, 19, 13, 0.88)',
-              border: '1.5px solid #c99d56',
-              color: '#ffe299',
+              background: 'rgba(9, 11, 16, 0.88)',
+              border: '1.5px solid #C9A45C',
+              color: '#F1D28A',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
             }}
           >
-            <LogOut size={15} />
+            <IconExit size={15} />
           </button>
         </div>
 
@@ -251,7 +251,7 @@ export function BattleScreen() {
                 padding: '7px 12px',
                 borderRadius: 12,
                 background:
-                  'linear-gradient(90deg, rgba(36,22,14,0.95) 0%, rgba(20,14,10,0.84) 100%)',
+                  'linear-gradient(90deg, rgba(17,28,44,0.95) 0%, rgba(9,11,16,0.88) 100%)',
                 border: `1.5px solid ${ultBanner.accentColor}`,
                 boxShadow: `0 0 26px ${ultBanner.accentColor}66`,
               }}
@@ -303,12 +303,10 @@ export function BattleScreen() {
             pointerEvents: 'none',
           }}
         >
-          {/* Pause circular button */}
           <CircleBattleBtn active={paused} onClick={togglePause} label="Pausar">
-            {paused ? <Play size={16} /> : <Pause size={16} />}
+            {paused ? <IconPlay size={15} /> : <IconPause size={15} />}
           </CircleBattleBtn>
 
-          {/* Interactive Guardian Pulse button */}
           <motion.button
             type="button"
             disabled={!pulseReady}
@@ -323,19 +321,21 @@ export function BattleScreen() {
               padding: '6px 12px',
               borderRadius: 999,
               border: pulseReady
-                ? '2px solid #b8faff'
-                : '1.5px solid rgba(201,157,86,0.65)',
+                ? '1.5px solid #90D5FF'
+                : '1.5px solid rgba(201,164,92,0.58)',
               background: pulseReady
-                ? 'linear-gradient(180deg, #8cf2ff 0%, #1d96c4 100%)'
-                : 'rgba(28, 19, 13, 0.86)',
-              color: pulseReady ? '#072a3d' : '#e6cfa3',
-              fontWeight: 900,
+                ? 'linear-gradient(180deg, #3584cc 0%, #154073 100%)'
+                : 'rgba(9, 11, 16, 0.88)',
+              color: pulseReady ? '#f4faff' : '#EDE8DC',
+              fontWeight: 800,
               fontSize: 11,
               cursor: pulseReady ? 'pointer' : 'default',
-              boxShadow: pulseReady ? '0 0 22px rgba(140,242,255,0.85)' : '0 4px 12px rgba(0,0,0,0.5)',
+              boxShadow: pulseReady
+                ? '0 0 22px rgba(78,168,255,0.75)'
+                : '0 4px 12px rgba(0,0,0,0.6)',
             }}
           >
-            <Zap size={13} fill={pulseReady ? '#072a3d' : 'none'} />
+            <IconBolt size={13} color={pulseReady ? '#90D5FF' : '#F1D28A'} />
             {pulseReady ? 'PULSO DE ELYNDRA!' : `Pulso ${guardianCharge}%`}
           </motion.button>
 
@@ -367,8 +367,8 @@ export function BattleScreen() {
         style={{
           padding: '8px 8px 11px',
           background:
-            'linear-gradient(180deg, #3a2619 0%, #22150d 65%, #160d08 100%)',
-          borderTop: '2px solid #b58747',
+            'linear-gradient(180deg, #111c2c 0%, #090b10 100%)',
+          borderTop: '1.5px solid rgba(201, 164, 92, 0.62)',
           zIndex: 12,
         }}
       >
@@ -522,7 +522,7 @@ export function BattleScreen() {
               animate={{ scale: 1, y: 0 }}
               style={{ width: '100%' }}
             >
-              <OrnatePanel style={{ padding: 18 }}>
+              <OrnatePanel ornate style={{ padding: 18 }}>
                 <div style={{ textAlign: 'center', marginBottom: 14 }}>
                   <div
                     style={{
@@ -534,44 +534,36 @@ export function BattleScreen() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       background: lastBattleSummary.victory
-                        ? 'rgba(224, 182, 92, 0.28)'
-                        : 'rgba(224, 83, 83, 0.24)',
+                        ? 'rgba(201, 164, 92, 0.22)'
+                        : 'rgba(201, 61, 75, 0.22)',
                       border: `2px solid ${
-                        lastBattleSummary.victory ? '#ffe299' : '#f87171'
+                        lastBattleSummary.victory ? '#F1D28A' : '#f87171'
                       }`,
-                      color: lastBattleSummary.victory ? '#ffe299' : '#fca5a5',
+                      color: lastBattleSummary.victory ? '#F1D28A' : '#fca5a5',
                     }}
                   >
-                    {lastBattleSummary.victory ? <Trophy size={28} /> : <Skull size={28} />}
+                    {lastBattleSummary.victory ? <IconTrophy size={28} /> : <IconSkull size={28} />}
                   </div>
                   <h2
                     className="font-brand"
                     style={{
                       margin: 0,
                       fontSize: 24,
-                      color: lastBattleSummary.victory ? '#ffe299' : '#fca5a5',
+                      color: lastBattleSummary.victory ? '#F1D28A' : '#fca5a5',
                     }}
                   >
                     {lastBattleSummary.victory ? 'VITÓRIA' : 'DERROTA'}
                   </h2>
-                  <div style={{ fontSize: 11.5, color: '#d9c5a3', marginTop: 2 }}>
+                  <div style={{ fontSize: 11.5, color: '#8993A5', marginTop: 2 }}>
                     Fase {stage.id} · Duração: {lastBattleSummary.durationSec}s
                   </div>
                 </div>
 
                 {lastBattleSummary.victory && lastBattleSummary.rewards && (
-                  <div
-                    style={{
-                      padding: 10,
-                      borderRadius: 12,
-                      background: 'rgba(20, 13, 8, 0.78)',
-                      border: '1px solid rgba(224,182,92,0.38)',
-                      marginBottom: 12,
-                    }}
-                  >
+                  <div className="obsidian-card" style={{ padding: 10, marginBottom: 12 }}>
                     <div
                       className="font-display"
-                      style={{ fontSize: 11, color: '#ffe299', marginBottom: 6 }}
+                      style={{ fontSize: 11, color: '#F1D28A', marginBottom: 6 }}
                     >
                       {lastBattleSummary.isFirstClear
                         ? 'Recompensa de Primeira Vitória'
@@ -579,21 +571,21 @@ export function BattleScreen() {
                     </div>
                     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 12 }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <Coins size={14} color="#ffe299" /> +{formatNumber(lastBattleSummary.rewards.gold)}
+                        <IconCoin size={14} color="#F1D28A" /> +{formatNumber(lastBattleSummary.rewards.gold)}
                       </span>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <Sparkles size={14} color="#8cf2ff" /> +{formatNumber(lastBattleSummary.rewards.heroExp)} EXP
+                        <IconMagic size={14} color="#4EA8FF" /> +{formatNumber(lastBattleSummary.rewards.heroExp)} EXP
                       </span>
                       {lastBattleSummary.rewards.astralCrystals && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#93c5fd' }}>
-                          <Gem size={14} /> +{lastBattleSummary.rewards.astralCrystals}
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#90D5FF' }}>
+                          <IconCrystal size={14} color="#4EA8FF" /> +{lastBattleSummary.rewards.astralCrystals}
                         </span>
                       )}
                       {lastBattleSummary.isFirstClear &&
                         lastBattleSummary.rewards.equipmentTemplateId &&
                         EQUIPMENT_MAP[lastBattleSummary.rewards.equipmentTemplateId] && (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#e2c4ff' }}>
-                            <Package size={14} />{' '}
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#C4B5FD' }}>
+                            <IconChest size={14} color="#9B6BFF" />{' '}
                             {EQUIPMENT_MAP[lastBattleSummary.rewards.equipmentTemplateId].name}
                           </span>
                         )}
@@ -602,7 +594,7 @@ export function BattleScreen() {
                 )}
 
                 <div style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 11, color: '#d9c5a3', marginBottom: 6 }}>
+                  <div style={{ fontSize: 11, color: '#8993A5', marginBottom: 6 }}>
                     Relatório de Combate
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
@@ -614,18 +606,19 @@ export function BattleScreen() {
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           fontSize: 11.5,
-                          padding: '4px 8px',
+                          padding: '5px 9px',
                           borderRadius: 8,
-                          background: 'rgba(24, 15, 10, 0.72)',
+                          background: 'rgba(9, 11, 16, 0.78)',
+                          border: '1px solid rgba(201,164,92,0.18)',
                         }}
                       >
-                        <span style={{ fontWeight: 700 }}>{a.name}</span>
-                        <span style={{ color: '#e6d3b3' }}>
-                          Dano <strong style={{ color: '#ffd86b' }}>{formatNumber(a.damageDealt)}</strong>
+                        <span style={{ fontWeight: 700, color: '#EDE8DC' }}>{a.name}</span>
+                        <span style={{ color: '#8993A5' }}>
+                          Dano <strong style={{ color: '#F1D28A' }}>{formatNumber(a.damageDealt)}</strong>
                           {a.healingDone > 0 && (
                             <>
                               {' '}
-                              · Cura <strong style={{ color: '#4ade80' }}>{formatNumber(a.healingDone)}</strong>
+                              · Cura <strong style={{ color: '#2EC492' }}>{formatNumber(a.healingDone)}</strong>
                             </>
                           )}
                         </span>
@@ -645,7 +638,7 @@ export function BattleScreen() {
 
                   {lastBattleSummary.victory && nextStage ? (
                     <FantasyButton
-                      variant="crystal"
+                      variant="gold"
                       onClick={() => {
                         setBattleAttempt((n) => n + 1);
                         startBattle(nextStage.id);
@@ -653,18 +646,18 @@ export function BattleScreen() {
                       style={{ flex: 1.25 }}
                     >
                       Próxima ({nextStage.id})
-                      <ChevronRight size={15} />
+                      <IconChevronRight size={15} />
                     </FantasyButton>
                   ) : (
                     <FantasyButton
-                      variant="crystal"
+                      variant="gold"
                       onClick={() => {
                         setBattleAttempt((n) => n + 1);
                         startBattle(stage.id);
                       }}
                       style={{ flex: 1.25 }}
                     >
-                      <RotateCcw size={15} />
+                      <IconRetry size={15} />
                       Tentar Novamente
                     </FantasyButton>
                   )}
@@ -699,11 +692,11 @@ function CircleBattleBtn({
         width: 38,
         height: 38,
         borderRadius: '50%',
-        border: active ? '2px solid #ffe299' : '1.5px solid #9c7444',
+        border: active ? '1.5px solid #F1D28A' : '1.5px solid rgba(201,164,92,0.48)',
         background: active
-          ? 'radial-gradient(circle, #7a4e24 0%, #3d2410 100%)'
-          : 'rgba(26, 17, 11, 0.86)',
-        color: active ? '#fff4d4' : '#cbb28c',
+          ? 'radial-gradient(circle, rgba(201,164,92,0.34) 0%, rgba(17,28,44,0.95) 100%)'
+          : 'rgba(9, 11, 16, 0.88)',
+        color: active ? '#F1D28A' : '#8993A5',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
