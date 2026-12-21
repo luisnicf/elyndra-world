@@ -146,5 +146,20 @@ describe('Elyndra World — Full 8-Hero Living 2D Skeletal Animation System', ()
       'utf8'
     );
     expect(titleSrc).toContain('preloadRealmAssets');
+    expect(titleSrc).not.toContain('OrnamentalCorners');
+    expect(titleSrc).not.toContain('Bem-vindo de volta');
+    expect(titleSrc).not.toContain('ANIMATION SHOWCASE');
+
+    const appSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/App.tsx'), 'utf8');
+    expect(appSrc).toContain("case 'showcase':");
+
+    expect(
+      fs.existsSync(path.resolve(process.cwd(), 'public/assets/ui/brand/elyndra_logo_transparent.png'))
+    ).toBe(true);
+    expect(
+      fs.existsSync(
+        path.resolve(process.cwd(), 'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png')
+      )
+    ).toBe(true);
   });
 });

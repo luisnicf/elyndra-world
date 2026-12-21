@@ -4,7 +4,6 @@ import {
   IconUserCrest,
   IconLock,
   IconCheck,
-  IconSwords,
 } from '@/components/ui/ElyndraIcons';
 import { preloadRealmAssets } from '@/services/AssetPreloader';
 import { AudioService } from '@/services/AudioService';
@@ -13,8 +12,6 @@ import { assetUrl } from '@/utils/assets';
 import {
   AmbientParticlesOverlay,
   FantasyButton,
-  OrnamentalCorners,
-  OrnatePanel,
 } from '@/components/ui/FantasyPrimitives';
 import { LoadingTransition } from '@/components/ui/LoadingTransition';
 
@@ -28,6 +25,7 @@ export function TitleScreen() {
   const [password, setPassword] = useState('••••••••');
   const [rememberMe, setRememberMe] = useState(true);
   const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [entering, setEntering] = useState(false);
   const [loadProgress, setLoadProgress] = useState(0);
   const [loadMessage, setLoadMessage] = useState('Despertando o Reino de Elyndra...');
@@ -35,7 +33,16 @@ export function TitleScreen() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (entering) return;
-    const cleaned = username.trim() || 'Guardião de Elyndra';
+    const cleaned = username.trim();
+    if (!cleaned) {
+      setErrorMsg('Informe seu nome de usuário para entrar.');
+      return;
+    }
+    if (!password.trim()) {
+      setErrorMsg('Informe sua senha para continuar.');
+      return;
+    }
+    setErrorMsg(null);
     setPlayerName(cleaned);
     AudioService.playReward();
     setEntering(true);
@@ -75,10 +82,10 @@ export function TitleScreen() {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        paddingTop: 'calc(18px + env(safe-area-inset-top, 0px))',
-        paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
-        paddingLeft: 20,
-        paddingRight: 20,
+        paddingTop: 'calc(24px + env(safe-area-inset-top, 0px))',
+        paddingBottom: 'calc(18px + env(safe-area-inset-bottom, 0px))',
+        paddingLeft: 22,
+        paddingRight: 22,
         background: '#090B10',
       }}
     >
@@ -100,29 +107,24 @@ export function TitleScreen() {
         }}
       />
 
-      {/* Soft cinematic atmospheric vignette (preserves full scenic pines & castle with zero black box) */}
+      {/* Soft cinematic atmospheric vignette (preserves full scenic pines & castle) */}
       <div
         style={{
           position: 'absolute',
           inset: 0,
           background:
-            'linear-gradient(180deg, rgba(9, 11, 16, 0.24) 0%, rgba(9, 11, 16, 0.08) 38%, rgba(9, 11, 16, 0.22) 72%, rgba(9, 11, 16, 0.56) 100%)',
+            'linear-gradient(180deg, rgba(9, 11, 16, 0.22) 0%, rgba(9, 11, 16, 0.06) 38%, rgba(9, 11, 16, 0.24) 72%, rgba(9, 11, 16, 0.62) 100%)',
           pointerEvents: 'none',
           zIndex: 1,
         }}
       />
 
-      {/* Subtle golden & arcane-blue magic motes */}
-      <AmbientParticlesOverlay count={20} color="#F1D28A" secondaryColor="#4EA8FF" />
+      {/* Restraint: subtle floating golden & arcane-blue magic motes */}
+      <AmbientParticlesOverlay count={12} color="#F1D28A" secondaryColor="#4EA8FF" />
 
-      {/* Outer Viewport Elven-Gold Corner Filigree */}
-      <div style={{ position: 'absolute', inset: 10, pointerEvents: 'none', zIndex: 4 }}>
-        <OrnamentalCorners color="rgba(201, 164, 92, 0.55)" size={26} />
-      </div>
-
-      {/* Official Transparent Chiseled Gold ELYNDRA WORLD Emblem */}
+      {/* Official Transparent Elyndra World Logo */}
       <motion.div
-        initial={{ opacity: 0, y: -12, scale: 0.96 }}
+        initial={{ opacity: 0, y: -10, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.65, ease: 'easeOut' }}
         style={{
@@ -132,7 +134,7 @@ export function TitleScreen() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          paddingTop: 6,
+          paddingTop: 10,
           flexShrink: 0,
         }}
       >
@@ -140,89 +142,117 @@ export function TitleScreen() {
           src={assetUrl('assets/ui/brand/elyndra_logo.png')}
           alt="Elyndra World"
           style={{
-            width: 'min(74%, 258px)',
-            maxHeight: 174,
+            width: 'min(78%, 276px)',
+            maxHeight: 192,
             height: 'auto',
             objectFit: 'contain',
             filter:
-              'drop-shadow(0 6px 22px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 18px rgba(78, 168, 255, 0.28))',
+              'drop-shadow(0 8px 24px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 18px rgba(78, 168, 255, 0.22))',
           }}
         />
         <div
           style={{
-            marginTop: 2,
+            marginTop: 4,
             fontSize: 11.5,
             fontStyle: 'italic',
-            color: '#EDE8DC',
+            color: 'rgba(237, 232, 220, 0.88)',
             letterSpacing: '0.04em',
-            textShadow: '0 2px 10px rgba(0, 0, 0, 0.9)',
-            opacity: 0.92,
+            textShadow: '0 2px 12px rgba(0, 0, 0, 0.92)',
           }}
         >
           Toda alma tem uma história.
         </div>
       </motion.div>
 
-      {/* Central Ornamental Obsidian & Antique Gold Login Panel */}
+      {/* Minimal Fantasy Cinematic Login Form (clean translucent obsidian glass) */}
       <motion.div
-        initial={{ opacity: 0, y: 18, scale: 0.96 }}
+        initial={{ opacity: 0, y: 14, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.55, ease: 'easeOut' }}
-        style={{ position: 'relative', zIndex: 10, width: '100%', maxWidth: 344, margin: '0 auto' }}
+        style={{
+          position: 'relative',
+          zIndex: 10,
+          width: '100%',
+          maxWidth: 332,
+          margin: '0 auto',
+        }}
       >
-        <OrnatePanel
-          ornate
+        <div
           style={{
-            padding: '22px 18px 20px',
+            padding: '20px 18px 18px',
+            borderRadius: 16,
             background:
-              'linear-gradient(180deg, rgba(14, 20, 31, 0.88) 0%, rgba(9, 11, 16, 0.94) 100%)',
-            border: '1.5px solid #C9A45C',
+              'linear-gradient(180deg, rgba(13, 19, 30, 0.76) 0%, rgba(9, 11, 16, 0.86) 100%)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+            border: '1px solid rgba(201, 164, 92, 0.36)',
             boxShadow:
-              '0 18px 46px rgba(0, 0, 0, 0.85), 0 0 28px rgba(78, 168, 255, 0.16), inset 0 1px 0 rgba(241, 210, 138, 0.35)',
+              '0 18px 44px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(241, 210, 138, 0.18)',
           }}
         >
-          <h1
-            className="font-display"
-            style={{
-              margin: '0 0 16px',
-              textAlign: 'center',
-              fontSize: 16.5,
-              fontWeight: 600,
-              color: '#EDE8DC',
-              textShadow: '0 2px 8px rgba(0, 0, 0, 0.85)',
-              letterSpacing: '0.03em',
-            }}
-          >
-            {mode === 'login' ? 'Bem-vindo de volta, aventureiro' : 'Forjar nova alma em Elyndra'}
-          </h1>
+          {mode === 'register' && (
+            <div
+              className="font-display"
+              style={{
+                marginBottom: 12,
+                textAlign: 'center',
+                fontSize: 13,
+                fontWeight: 600,
+                color: '#F1D28A',
+                letterSpacing: '0.06em',
+              }}
+            >
+              CRIAR CONTA
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
             {/* Username Input */}
             <label className="elyndra-input-wrap">
-              <IconUserCrest size={18} color="#C9A45C" />
+              <IconUserCrest size={17} color="#C9A45C" />
               <input
                 type="text"
                 className="elyndra-input"
                 placeholder="Nome de usuário"
                 aria-label="Nome de usuário"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  if (errorMsg) setErrorMsg(null);
+                }}
                 maxLength={24}
               />
             </label>
 
             {/* Password Input */}
             <label className="elyndra-input-wrap">
-              <IconLock size={18} color="#C9A45C" />
+              <IconLock size={17} color="#C9A45C" />
               <input
                 type="password"
                 className="elyndra-input"
                 placeholder="Senha"
                 aria-label="Senha"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errorMsg) setErrorMsg(null);
+                }}
               />
             </label>
+
+            {errorMsg && (
+              <div
+                role="alert"
+                style={{
+                  fontSize: 11.5,
+                  color: '#FCA5A5',
+                  textAlign: 'center',
+                  marginTop: -2,
+                }}
+              >
+                {errorMsg}
+              </div>
+            )}
 
             {/* Remember Me + Forgot Password Row */}
             <div
@@ -246,25 +276,25 @@ export function TitleScreen() {
                   border: 'none',
                   padding: 0,
                   cursor: 'pointer',
-                  color: '#EDE8DC',
-                  fontSize: 12,
+                  color: 'rgba(237, 232, 220, 0.88)',
+                  fontSize: 11.5,
                 }}
               >
                 <span
                   style={{
-                    width: 16,
-                    height: 16,
+                    width: 15,
+                    height: 15,
                     borderRadius: 4,
-                    border: '1.5px solid #C9A45C',
+                    border: '1px solid rgba(201, 164, 92, 0.72)',
                     background: rememberMe
                       ? 'linear-gradient(180deg, #F1D28A 0%, #9a7432 100%)'
-                      : 'rgba(9, 11, 16, 0.8)',
+                      : 'rgba(9, 11, 16, 0.7)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  {rememberMe && <IconCheck size={11} color="#090B10" />}
+                  {rememberMe && <IconCheck size={10} color="#090B10" />}
                 </span>
                 Lembrar de mim
               </button>
@@ -279,7 +309,7 @@ export function TitleScreen() {
                   border: 'none',
                   padding: 0,
                   cursor: 'pointer',
-                  color: '#C9A45C',
+                  color: 'rgba(201, 164, 92, 0.82)',
                   fontSize: 11.5,
                 }}
               >
@@ -287,7 +317,7 @@ export function TitleScreen() {
               </button>
             </div>
 
-            {/* Signature Chiseled Gold CTA Button */}
+            {/* Primary CTA Button */}
             <FantasyButton
               type="submit"
               variant="gold"
@@ -295,19 +325,19 @@ export function TitleScreen() {
               style={{
                 width: '100%',
                 padding: '13px 18px',
-                fontSize: 14.5,
+                fontSize: 14,
                 letterSpacing: '0.1em',
                 boxShadow:
-                  '0 0 26px rgba(241, 210, 138, 0.42), 0 8px 22px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 248, 224, 0.75)',
+                  '0 0 22px rgba(241, 210, 138, 0.34), 0 8px 20px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 248, 224, 0.72)',
               }}
             >
               {mode === 'login' ? 'ENTRAR NO MUNDO' : 'INICIAR JORNADA'}
             </FantasyButton>
           </form>
-        </OrnatePanel>
+        </div>
       </motion.div>
 
-      {/* Footer Actions & Server Tag */}
+      {/* Discreet Secondary & Tertiary Actions + Server Tag */}
       <div
         style={{
           position: 'relative',
@@ -315,79 +345,76 @@ export function TitleScreen() {
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 8,
-          marginTop: 10,
+          gap: 10,
+          marginTop: 8,
         }}
       >
         <div
           style={{
             display: 'flex',
+            alignItems: 'center',
             justifyContent: 'center',
-            gap: 44,
-            fontSize: 12.5,
+            gap: 24,
           }}
         >
+          {/* Secondary action: light elegant link */}
           <button
             type="button"
-            onClick={() => setMode((m) => (m === 'login' ? 'register' : 'login'))}
-            className="font-display"
+            onClick={() => {
+              setMode((m) => (m === 'login' ? 'register' : 'login'));
+              setErrorMsg(null);
+            }}
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#C9A45C',
+              padding: '4px 6px',
+              color: 'rgba(237, 232, 220, 0.82)',
               cursor: 'pointer',
               fontSize: 12,
-              fontWeight: 600,
+              fontWeight: 500,
+              letterSpacing: '0.02em',
+              textShadow: '0 1px 8px rgba(0, 0, 0, 0.85)',
+              textDecoration: 'underline',
+              textDecorationColor: 'rgba(201, 164, 92, 0.38)',
+              textUnderlineOffset: 4,
             }}
           >
             {mode === 'login' ? 'Criar Conta' : 'Já tenho conta'}
           </button>
 
+          <span
+            aria-hidden="true"
+            style={{
+              width: 3,
+              height: 3,
+              borderRadius: '50%',
+              background: 'rgba(137, 147, 165, 0.45)',
+            }}
+          />
+
+          {/* Tertiary action: subtle, non-competing exit link */}
           <button
             type="button"
             onClick={() =>
               showToast('Até breve, guardião! Seu progresso permanece protegido.', 'gold')
             }
-            className="font-display"
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#C9A45C',
+              padding: '4px 6px',
+              color: 'rgba(137, 147, 165, 0.72)',
               cursor: 'pointer',
-              fontSize: 12,
-              fontWeight: 600,
+              fontSize: 11.5,
+              fontWeight: 400,
+              letterSpacing: '0.02em',
+              textShadow: '0 1px 8px rgba(0, 0, 0, 0.85)',
             }}
           >
             Sair do Jogo
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate('showcase')}
-          className="font-display"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '6px 14px',
-            borderRadius: 99,
-            border: '1px solid rgba(78, 168, 255, 0.52)',
-            background:
-              'linear-gradient(180deg, rgba(17, 28, 44, 0.88) 0%, rgba(9, 11, 16, 0.92) 100%)',
-            color: '#93C5FD',
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: '0.05em',
-            cursor: 'pointer',
-            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.55), 0 0 12px rgba(78, 168, 255, 0.2)',
-          }}
-        >
-          <IconSwords size={13} color="#F1D28A" />
-          ANIMATION SHOWCASE · TODOS OS 8 HERÓIS
-        </button>
-
-        <div style={{ fontSize: 10.5, color: '#8993A5', letterSpacing: '0.04em' }}>
+        <div style={{ fontSize: 10, color: 'rgba(137, 147, 165, 0.65)', letterSpacing: '0.05em' }}>
           v1.0.4 · Servidor: Avalon
         </div>
       </div>

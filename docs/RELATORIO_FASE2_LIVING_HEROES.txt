@@ -1,0 +1,73 @@
+======================================================================
+ELYNDRA WORLD — RELATÓRIO DE ENTREGA (FASE 2: LIVING HEROES)
+======================================================================
+Data: 21/12/2026
+Repositório: https://github.com/luisnicf/elyndra-world
+Branch: main
+Commit-base: b72b686
+Commit publicado: 7e41aca
+Pacote Android (preservado): com.elyndraworld.rpg
+Nome oficial (Android / Web / UI): Elyndra World
+Frase oficial: Toda alma tem uma história.
+
+----------------------------------------------------------------------
+1. RESUMO DAS IMPLEMENTAÇÕES
+----------------------------------------------------------------------
+[1.1] Patrulha Viva da Campanha em Canvas Phaser 3 Único
+- Removido o renderizador estático anterior baseado em `h.assets.combat` + `motion.img` em `src/components/screens/CampaignScreen.tsx`.
+- Criado `src/game/scenes/CampaignPatrolScene.ts` e `src/components/campaign/CampaignPatrolStage.tsx` usando uma única instância Phaser 3 e um único canvas transparente (`440x176`).
+- Todos os 5 heróis da formação (`save.formation`) são carregados dinamicamente via `CharacterRegistry`, com `CharacterRigConfig`, `SkeletalRig`, `AnimationStateMachine` e `AnimationVfxController` individuais.
+- Fases preservadas e animadas com movimentos reais:
+  * march_right: corrida/caminhada natural com defasagem de fase por herói.
+  * skirmish: sequência de combate por arquétipo (`getPatrolSkirmishSequence()` — tanque/bloqueio, guerreiro/pesado, assassino/esquiva+golpes, arqueira/disparo, magos/suporte/conjuração) contra o inimigo animado `thorn_stalker` (entrada, respiração, contra-ataque, flash de impacto e queda).
+  * loot_fly: reações individuais distintas (`LOOT_REACTIONS`) + moedas douradas voando ao baú AFK.
+  * march_left: transição com estado `turn` e inversão limpa de direção.
+
+[1.2] Motor Híbrido Multi-Spritesheet
+- `src/game/animation/types.ts`: adicionado `id` opcional em `CharacterSpriteSheetConfig` e suporte a múltiplos spritesheets via `spriteSheets?: CharacterSpriteSheetConfig[]` (retrocompatível com `spriteSheet`).
+- `src/game/animation/SkeletalRig.ts`: adicionado `getRigSpriteSheets()`, pré-carregamento sob demanda apenas dos heróis da formação ativa, roteamento automático por estado e fallback fluido para o rig articulado de 14 ossos com IK e física secundária (`headLag`, `weaponLag`, capa amortecida).
+
+[1.3] Carregamento Orientado por Assets Reais
+- Criado `src/services/AssetPreloader.ts` (`preloadRealmAssets()`).
+- Atualizado `src/components/screens/TitleScreen.tsx` para guiar a barra de progresso da `LoadingTransition` (`Elyndra World`, emblema transparente e frase "Toda alma tem uma história.") com base no carregamento real dos assets da campanha e da formação ativa.
+
+[1.4] Produção de Spritesheets Quadro a Quadro (Transparência Técnica)
+- Validado e mantido o spritesheet quadro a quadro do Nyxen: `public/assets/characters/nyxen/sprites/nyxen_idle_attack_sheet.png` (idle + attack1).
+- Tentativa de geração do spritesheet Walk/Run do Nyxen apresentou repetição de postura no 1º lote (rejeitado pela regra de qualidade) e a nova tentativa atingiu limite temporário da API de geração de imagens (`HTTP 429 RESOURCE_EXHAUSTED`, renovação prevista após ~2h22m).
+- Todos os spritesheets existentes e pendentes foram documentados em `docs/SPRITESHEET_MANIFEST.md`. Nenhum quadro duplicado ou falso foi integrado; os estados sem spritesheet desenhado utilizam o rig orgânico de 14 ossos com IK.
+
+----------------------------------------------------------------------
+2. VALIDAÇÃO, TESTES E VERIFICAÇÃO VISUAL
+----------------------------------------------------------------------
+- Testes automatizados (`npm test`): 15/15 PASSARAM
+  * tests/core-systems.test.ts: 8/8
+  * tests/animation-system.test.ts: 7/7 (inclui verificação estática de que CampaignScreen usa CampaignPatrolStage, sem h.assets.combat, e TitleScreen usa preloadRealmAssets)
+- Build de produção (`npm run build` / `tsc -b && vite build`): SUCESSO (0 erros, 442 módulos)
+- Sincronização Android (`npx cap sync android`): SUCESSO (0.914s)
+- Verificação visual em navegador real (412x915 mobile e 1280x800 desktop):
+  * 0 erros de console / página
+  * 0 requisições de rede com falha (0/50)
+  * Confirmado 1 canvas Phaser transparente em `[aria-label="Patrulha animada dos heróis"]` e 0 imagens estáticas `combat.png`
+  * Confirmada batalha viva dos 5 heróis animados contra `thorn_stalker` ao lado do baú AFK
+
+----------------------------------------------------------------------
+3. PUBLICAÇÃO WEB E APK ANDROID (GITHUB ACTIONS)
+----------------------------------------------------------------------
+- GitHub Pages (Deploy to GitHub Pages):
+  * Workflow run: https://github.com/luisnicf/elyndra-world/actions/runs/50830461285
+  * Status: completed / success
+  * URL pública: https://luisnicf.github.io/elyndra-world/ (HTTP 200 verificado)
+  * Showcase de animações: https://luisnicf.github.io/elyndra-world/#showcase
+
+- APK Android de Debug (Build Android APK):
+  * Workflow run: https://github.com/luisnicf/elyndra-world/actions/runs/50830461483
+  * Status: completed / success
+  * Artifact: elyndra-world-debug-apk (elyndra-world-debug.apk)
+  * Tamanho: 55.417.630 bytes (~52,85 MB)
+  * Caminho Gradle no build: android/app/build/outputs/apk/debug/app-debug.apk
+
+----------------------------------------------------------------------
+4. PRÓXIMA ETAPA RECOMENDADA
+----------------------------------------------------------------------
+- Após a renovação da cota de geração de imagens (HTTP 429), produzir o lote restante de spritesheets quadro a quadro listado em `docs/SPRITESHEET_MANIFEST.md` (iniciando por Nyxen Walk/Run/Attack2/Attack3/Dodge/Heavy/Skill/Ultimate/Hit/Victory) e registrá-los diretamente no array `spriteSheets` de cada herói no `CharacterRegistry` — o motor híbrido já está pronto para consumi-los automaticamente.
+======================================================================
