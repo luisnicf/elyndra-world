@@ -165,6 +165,8 @@ export interface SpriteSheetClipSpec {
 }
 
 export interface CharacterSpriteSheetConfig {
+  /** Optional unique sheet id when a hero uses multiple independent spritesheets */
+  id?: string;
   texturePath: string;
   frameWidth: number;
   frameHeight: number;
@@ -183,8 +185,10 @@ export interface CharacterRigConfig {
   /** Local tip offset of the primary weapon for dynamic ribbon trails */
   weaponTipOffset: { x: number; y: number };
   motionProfile?: CharacterMotionProfile;
-  /** Optional hand-drawn frame-by-frame spritesheet for select states (hybrid playback) */
+  /** Optional single hand-drawn spritesheet (legacy-compatible) */
   spriteSheet?: CharacterSpriteSheetConfig;
+  /** Optional multiple independent hand-drawn spritesheets per hero (e.g. idle/walk/run/attack/skill) */
+  spriteSheets?: CharacterSpriteSheetConfig[];
   bones: BoneAssetSpec[];
   clips: Partial<Record<AnimationStateId, AnimationClip>> & {
     idle: AnimationClip;

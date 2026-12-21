@@ -1,0 +1,102 @@
+====================================================================
+ELYNDRA WORLD — RELATORIO DE ENTREGA
+REBRANDING, NOVA TELA DE CARREGAMENTO E EVOLUCAO DAS ANIMACOES
+====================================================================
+Data: 21/12/2026
+Projeto: Elyndra World ("Toda alma tem uma historia.")
+Repositorio: https://github.com/luisnicf/elyndra-world
+Branch: main
+Commit final: b72b686
+
+--------------------------------------------------------------------
+1. PRIORIDADE 0 — PADRONIZACAO DO NOME ("Elyndra World")
+--------------------------------------------------------------------
+- Nome visivel padronizado para "Elyndra World" em todos os pontos:
+  * Android launcher & activity: android/app/src/main/res/values/strings.xml
+    (app_name = "Elyndra World", title_activity_main = "Elyndra World")
+  * Capacitor: capacitor.config.ts (appName = "Elyndra World")
+  * Identificador tecnico preservado intacto: com.elyndraworld.rpg
+  * Navegador: index.html (<title>Elyndra World — Toda alma tem uma historia.</title>)
+  * PWA: public/manifest.webmanifest (name & short_name = "Elyndra World")
+  * Interface & i18n: src/i18n/pt-BR.ts, TitleScreen.tsx,
+    LoadingTransition.tsx, AnimationShowcaseScreen.tsx
+
+--------------------------------------------------------------------
+2. PRIORIDADE 1 — TRADUCAO DA FRASE OFICIAL
+--------------------------------------------------------------------
+- Substituida integralmente "Every soul has a story." por:
+  "Toda alma tem uma historia."
+- Aplicada em index.html, manifest.webmanifest, pt-BR.ts,
+  TitleScreen.tsx e LoadingTransition.tsx (zero textos residuais em ingles).
+
+--------------------------------------------------------------------
+3. PRIORIDADE 2 — NOVA TELA DE CARREGAMENTO CINEMATOGRAFICA
+--------------------------------------------------------------------
+- Removida a imagem promocional retangular antiga (elyndra_crest.png).
+- Criado emblema oficial transparente sem fundo retangular:
+  public/assets/ui/brand/elyndra_emblem_transparent.png (420x420 RGBA)
+  via scripts/extract-emblem.mjs.
+- Reconstruido src/components/ui/LoadingTransition.tsx com:
+  * Fundo azul-noite profundo (#142238 -> #090B10) + particulas sutis
+  * Hierarquia visual:
+    1. Emblema oficial transparente centralizado com brilho discreto
+    2. Titulo "Elyndra World" em dourado metalico
+    3. Frase "Toda alma tem uma historia."
+    4. Barra de progresso dourada fina e elegante (4px) com progresso
+       real escalonado (18% -> 54% -> 84% -> 100%)
+    5. Mensagem de estado e porcentagem
+
+--------------------------------------------------------------------
+4. PRIORIDADES 3 A 6 — EVOLUCAO DAS ANIMACOES (NYXEN + 8 HEROIS)
+--------------------------------------------------------------------
+- Idle nao repetitivo multifrequencia (respiracao composta, leve
+  transferencia de peso lateral e micro-olhares da cabeca) em SkeletalRig.ts.
+- Biomecanica de passada real em Walk e Run (flexao profunda do joelho
+  na fase de passagem, extensao na perna de impulso e inclinacao
+  agressiva do tronco na corrida do Nyxen).
+- Hit-stop de impacto (38ms em ataques / 65ms em impactos pesados) em
+  ShowcaseScene.ts + rastro luminoso mais nitido acompanhando a ponta
+  real da lamina em AnimationVfxController.ts.
+- Arquitetura hibrida preservada e pronta para todos os 8 herois
+  (Nyxen com Quadros: ON + 14-Ossos IK; demais 7 herois com 14-Ossos IK
+  e perfis individuais de peso, levitacao e personalidade).
+
+--------------------------------------------------------------------
+5. TESTES, VALIDACAO VISUAL (MOBILE E DESKTOP) E BUILD
+--------------------------------------------------------------------
+- Testes unitarios (npm test): 14/14 APROVADOS
+  (inclui verificacao automatica de titulo, strings.xml, package_name
+  e elyndra_emblem_transparent.png).
+- Build de producao (npm run build): SUCESSO (0 erros, 439 modulos).
+- Sincronizacao Android (npx cap sync android): SUCESSO (5.12s).
+- Validacao visual ao vivo:
+  * Mobile 412x915: 0 erros de console, 0 falhas de rede (0/47).
+    Login exibindo "Toda alma tem uma historia." e nova Tela de
+    Carregamento capturada a 84% com emblema transparente sem caixa.
+  * Desktop 1280x800: 0 erros de console, 0 falhas de rede (0/50).
+    Showcase centralizado sem cortes rodando Nyxen em Quadros: ON.
+
+--------------------------------------------------------------------
+6. PUBLICACAO: GITHUB PAGES E APK ANDROID
+--------------------------------------------------------------------
+- Commit publicado na main: b72b686
+- GitHub Pages (HTTP 200 verificado ao vivo):
+  * Jogo principal: https://luisnicf.github.io/elyndra-world/
+  * Showcase (8 herois): https://luisnicf.github.io/elyndra-world/#showcase
+  * Workflow Pages: https://github.com/luisnicf/elyndra-world/actions/runs/50823702208 (SUCCESS)
+- APK Android Debug (GitHub Actions):
+  * Workflow Android: https://github.com/luisnicf/elyndra-world/actions/runs/50823702130 (SUCCESS)
+  * Artefato: elyndra-world-debug-apk (elyndra-world-debug.apk)
+  * Tamanho: 55.414.728 bytes (~52,85 MB)
+  * Caminho Gradle: android/app/build/outputs/apk/debug/app-debug.apk
+  * Download: GitHub -> Actions -> Build Android APK -> execucao 50823702130 -> Artifacts
+
+--------------------------------------------------------------------
+7. PENDENCIAS TRANSPARENTES
+--------------------------------------------------------------------
+- Geracao de spritesheets quadro a quadro adicionais (ex.: Run/Dodge/Ultimate
+  do Nyxen e spritesheets quadro a quadro dos outros 7 herois) segue
+  aguardando a renovacao da cota temporaria do gerador de imagens
+  (HTTP 429 RESOURCE_EXHAUSTED). Toda a integracao no motor hibrido ja
+  esta pronta para plugar esses arquivos assim que a cota renovar.
+====================================================================

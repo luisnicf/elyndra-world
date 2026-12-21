@@ -132,4 +132,19 @@ describe('Elyndra World — Full 8-Hero Living 2D Skeletal Animation System', ()
     );
     expect(fs.existsSync(emblemPath)).toBe(true);
   });
+
+  it('verifies CampaignScreen uses CampaignPatrolStage (not static h.assets.combat) and real asset preloader', () => {
+    const campaignSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/screens/CampaignScreen.tsx'),
+      'utf8'
+    );
+    expect(campaignSrc).toContain('CampaignPatrolStage');
+    expect(campaignSrc).not.toContain('h.assets.combat');
+
+    const titleSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/screens/TitleScreen.tsx'),
+      'utf8'
+    );
+    expect(titleSrc).toContain('preloadRealmAssets');
+  });
 });

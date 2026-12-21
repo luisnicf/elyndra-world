@@ -1,5 +1,12 @@
 import Phaser from 'phaser';
-import type { AnimationStateId, BoneAssetSpec, BoneId, CharacterRigConfig, ResolvedPose } from './types';
+import type {
+  AnimationStateId,
+  BoneAssetSpec,
+  BoneId,
+  CharacterRigConfig,
+  CharacterSpriteSheetConfig,
+  ResolvedPose,
+} from './types';
 import type { VfxRigAnchorProvider } from './AnimationVfxController';
 import { assetUrl } from '@/utils/assets';
 
@@ -51,8 +58,9 @@ export class SkeletalRig implements VfxRigAnchorProvider {
   private readonly endEffectors = new Map<Exclude<BoneId, 'root'>, { x: number; y: number; rotRad: number }>();
   private readonly debugGfx: Phaser.GameObjects.Graphics;
 
-  // Optional hand-drawn frame-by-frame spritesheet overlay
-  private sheetSprite?: Phaser.GameObjects.Sprite;
+  // Optional hand-drawn frame-by-frame spritesheet overlays (supports multiple independent sheets per hero)
+  private sheetSprites = new Map<string, { sprite: Phaser.GameObjects.Sprite; cfg: CharacterSpriteSheetConfig }>();
+  private activeSheetKey: string | null = null;
   private useSpriteSheet = true;
   private activeSheetState: AnimationStateId | null = null;
   private sheetElapsed = 0;
@@ -145,18 +153,20 @@ export class SkeletalRig implements VfxRigAnchorProvider {
       }
     }
 
-    // Mount optional hand-drawn frame-by-frame spritesheet overlay
-    if (config.spriteSheet) {
-      const sheetKey = SkeletalRig.spriteSheetKey(config.id);
+    // Mount optional hand-drawn frame-by-frame spritesheet overlays (supports 1 or multiple sheets per hero!)
+    const allSheets = SkeletalRig.getRigSpriteSheets(config);
+    allSheets.forEach((sheetCfg, idx) => {
+      const sheetKey = SkeletalRig.spriteSheetKey(config.id, sheetCfg.id ?? `s${idx}`);
       if (scene.textures.exists(sheetKey)) {
-        this.sheetSprite = scene.add.sprite(0, 4, sheetKey, 0);
-        this.sheetSprite.setOrigin(0.5, 0.96);
-        const s = config.spriteSheet.displayHeight / config.spriteSheet.frameHeight;
-        this.sheetSprite.setScale(s);
-        this.sheetSprite.setVisible(false);
-        this.container.add(this.sheetSprite);
+        const sp = scene.add.sprite(0, 4, sheetKey, 0);
+        sp.setOrigin(0.5, 0.96);
+        const s = sheetCfg.displayHeight / sheetCfg.frameHeight;
+        sp.setScale(s);
+        sp.setVisible(false);
+        this.container.add(sp);
+        this.sheetSprites.set(sheetKey, { sprite: sp, cfg: sheetCfg });
       }
-    }
+    });
 
     this.debugGfx = scene.add.graphics().setDepth(depth + 20);
   }
@@ -173,11 +183,18 @@ export class SkeletalRig implements VfxRigAnchorProvider {
     return `rig_${characterId}_${boneId}_${part}`;
   }
 
-  public static spriteSheetKey(characterId: string): string {
-    return `sheet_${characterId}`;
+  public static getRigSpriteSheets(config: CharacterRigConfig): CharacterSpriteSheetConfig[] {
+    const list: CharacterSpriteSheetConfig[] = [];
+    if (config.spriteSheet) list.push(config.spriteSheet);
+    if (config.spriteSheets) list.push(...config.spriteSheets);
+    return list;
   }
 
-  /** Preloads all 9 base textures, 8 elbow/knee segments, and optional spritesheet for a rig. */
+  public static spriteSheetKey(characterId: string, sheetId = 's0'): string {
+    return `sheet_${characterId}_${sheetId}`;
+  }
+
+  /** Preloads all 9 base textures, 8 elbow/knee segments, and all configured spritesheets for a rig. */
   public static preloadRigAssets(scene: Phaser.Scene, config: CharacterRigConfig): void {
     for (const bone of config.bones) {
       const key = SkeletalRig.textureKey(config.id, bone.id);
@@ -197,27 +214,33 @@ export class SkeletalRig implements VfxRigAnchorProvider {
       }
     }
 
-    if (config.spriteSheet) {
-      const sKey = SkeletalRig.spriteSheetKey(config.id);
+    const allSheets = SkeletalRig.getRigSpriteSheets(config);
+    allSheets.forEach((sheetCfg, idx) => {
+      const sKey = SkeletalRig.spriteSheetKey(config.id, sheetCfg.id ?? `s${idx}`);
       if (!scene.textures.exists(sKey)) {
-        scene.load.spritesheet(sKey, assetUrl(config.spriteSheet.texturePath), {
-          frameWidth: config.spriteSheet.frameWidth,
-          frameHeight: config.spriteSheet.frameHeight,
+        scene.load.spritesheet(sKey, assetUrl(sheetCfg.texturePath), {
+          frameWidth: sheetCfg.frameWidth,
+          frameHeight: sheetCfg.frameHeight,
         });
       }
-    }
+    });
   }
 
   public setUseSpriteSheet(enabled: boolean): void {
     this.useSpriteSheet = enabled;
-    if (!enabled && this.sheetSprite) {
-      this.sheetSprite.setVisible(false);
+    if (!enabled) {
+      this.hideAllSheetSprites();
       this.setRigPartsVisible(true);
     }
   }
 
   public isUsingSpriteSheet(): boolean {
-    return this.useSpriteSheet && Boolean(this.sheetSprite);
+    return this.useSpriteSheet && this.sheetSprites.size > 0;
+  }
+
+  private hideAllSheetSprites(): void {
+    this.sheetSprites.forEach(({ sprite }) => sprite.setVisible(false));
+    this.activeSheetKey = null;
   }
 
   private setRigPartsVisible(visible: boolean): void {
@@ -266,7 +289,7 @@ export class SkeletalRig implements VfxRigAnchorProvider {
       pair.upper.setTintFill(color);
       pair.lower.setTintFill(color);
     });
-    this.sheetSprite?.setTintFill(color);
+    this.sheetSprites.forEach(({ sprite }) => sprite.setTintFill(color));
 
     this.hitFlashTimer = this.container.scene.time.delayedCall(durationMs, () => {
       this.sprites.forEach((sprite) => sprite.clearTint());
@@ -274,7 +297,7 @@ export class SkeletalRig implements VfxRigAnchorProvider {
         pair.upper.clearTint();
         pair.lower.clearTint();
       });
-      this.sheetSprite?.clearTint();
+      this.sheetSprites.forEach(({ sprite }) => sprite.clearTint());
       this.hitFlashTimer = undefined;
     });
   }
@@ -293,36 +316,43 @@ export class SkeletalRig implements VfxRigAnchorProvider {
   ): void {
     const clampedDt = Math.min(0.05, Math.max(0.001, dtSec));
 
-    // Check Hybrid Frame-by-Frame Spritesheet override for this state
-    const sheetSpec =
-      this.useSpriteSheet && this.sheetSprite && !this.showBones
-        ? this.config.spriteSheet?.animations[currentState]
-        : undefined;
+    // Check Multi-Spritesheet Hybrid override for this state
+    let matchedSheet: { key: string; sprite: Phaser.GameObjects.Sprite; cfg: CharacterSpriteSheetConfig; spec: NonNullable<CharacterSpriteSheetConfig['animations'][AnimationStateId]> } | null = null;
+    if (this.useSpriteSheet && !this.showBones && this.sheetSprites.size > 0) {
+      for (const [key, entry] of this.sheetSprites.entries()) {
+        const spec = entry.cfg.animations[currentState];
+        if (spec) {
+          matchedSheet = { key, sprite: entry.sprite, cfg: entry.cfg, spec };
+          break;
+        }
+      }
+    }
 
-    if (sheetSpec && this.sheetSprite && this.config.spriteSheet) {
-      if (this.activeSheetState !== currentState) {
+    if (matchedSheet) {
+      if (this.activeSheetState !== currentState || this.activeSheetKey !== matchedSheet.key) {
+        this.hideAllSheetSprites();
         this.activeSheetState = currentState;
+        this.activeSheetKey = matchedSheet.key;
         this.sheetElapsed = 0;
       }
       this.sheetElapsed += clampedDt * playbackSpeed;
-      const frameFloat = this.sheetElapsed * sheetSpec.fps;
-      const idx = sheetSpec.loop
-        ? Math.floor(frameFloat) % sheetSpec.frames.length
-        : Math.min(sheetSpec.frames.length - 1, Math.floor(frameFloat));
-      const frameIndex = sheetSpec.frames[idx];
+      const frameFloat = this.sheetElapsed * matchedSheet.spec.fps;
+      const idx = matchedSheet.spec.loop
+        ? Math.floor(frameFloat) % matchedSheet.spec.frames.length
+        : Math.min(matchedSheet.spec.frames.length - 1, Math.floor(frameFloat));
+      const frameIndex = matchedSheet.spec.frames[idx];
 
       this.setRigPartsVisible(false);
-      this.sheetSprite.setVisible(true);
-      this.sheetSprite.setFrame(frameIndex);
+      matchedSheet.sprite.setVisible(true);
+      matchedSheet.sprite.setFrame(frameIndex);
 
-      // Subtle organic micro-breathing between frames so even 4-frame idle feels silky
-      const baseS = this.config.spriteSheet.displayHeight / this.config.spriteSheet.frameHeight;
+      const baseS = matchedSheet.cfg.displayHeight / matchedSheet.cfg.frameHeight;
       const breath = Math.sin(performance.now() * 0.0038) * 0.012;
-      this.sheetSprite.setScale(baseS * (1 - breath * 0.45), baseS * (1 + breath));
-      this.sheetSprite.setPosition(pose.root.x * 0.35, 4 + Math.min(0, pose.root.y * 0.3));
+      matchedSheet.sprite.setScale(baseS * (1 - breath * 0.45), baseS * (1 + breath));
+      matchedSheet.sprite.setPosition(pose.root.x * 0.35, 4 + Math.min(0, pose.root.y * 0.3));
     } else {
       this.activeSheetState = null;
-      if (this.sheetSprite) this.sheetSprite.setVisible(false);
+      this.hideAllSheetSprites();
       this.setRigPartsVisible(true);
     }
 

@@ -23,6 +23,8 @@ import { useGameStore } from '@/store/useGameStore';
 import { assetUrl } from '@/utils/assets';
 import { formatNumber } from '@/utils/stats';
 import { AmbientParticlesOverlay, FantasyButton } from '@/components/ui/FantasyPrimitives';
+import { CampaignPatrolStage } from '@/components/campaign/CampaignPatrolStage';
+import type { PatrolPhase } from '@/game/scenes/CampaignPatrolScene';
 
 // Aligned along the real winding cobblestone road on campaign_map.png (climbing to the lighthouse!)
 const NODE_POSITIONS: { left: string; top: string }[] = [
@@ -31,8 +33,6 @@ const NODE_POSITIONS: { left: string; top: string }[] = [
   { left: '35%', top: '29%' }, // Stage X-3 (upper waterfall bend)
   { left: '50%', top: '16%' }, // Stage X-4 (Boss Lighthouse Sanctuary)
 ];
-
-type PatrolPhase = 'march_right' | 'skirmish' | 'loot_fly' | 'march_left';
 
 export function CampaignScreen() {
   const save = useGameStore((s) => s.save);
@@ -101,6 +101,7 @@ export function CampaignScreen() {
     .filter(Boolean)
     .map((id) => HERO_MAP[id!])
     .filter(Boolean);
+  const activeHeroIds = activeHeroes.map((h) => h.id);
 
   const afkPending = calculateAfkRewards(
     save.afk,
@@ -112,19 +113,8 @@ export function CampaignScreen() {
     (q) => !save.claimedQuests.includes(q.id) && q.getProgress(save) >= q.target
   ).length;
 
-  const isMarching = patrolPhase === 'march_right' || patrolPhase === 'march_left';
-  const facingLeft = patrolPhase === 'march_left';
   const isSkirmish = patrolPhase === 'skirmish';
   const isLootFlying = patrolPhase === 'loot_fly';
-
-  const squadOffsetX =
-    patrolPhase === 'march_right'
-      ? 24
-      : patrolPhase === 'skirmish'
-        ? 30
-        : patrolPhase === 'loot_fly'
-          ? 16
-          : -18;
 
   return (
     <div
@@ -408,133 +398,8 @@ export function CampaignScreen() {
             )}
           </div>
 
-          {/* Autonomous Marching 5-Hero Squad */}
-          <motion.div
-            animate={{ x: squadOffsetX }}
-            transition={{ duration: isMarching ? 2.3 : 0.45, ease: 'easeInOut' }}
-            style={{
-              position: 'absolute',
-              left: 14,
-              bottom: 18,
-              display: 'flex',
-              alignItems: 'flex-end',
-              pointerEvents: 'none',
-            }}
-          >
-            {activeHeroes.map((h, i) => {
-              const isFront = i < 2;
-              return (
-                <div
-                  key={h.id}
-                  style={{
-                    position: 'relative',
-                    marginLeft: i === 0 ? 0 : -14,
-                    marginBottom: isFront ? 0 : 12 + (i % 2) * 8,
-                    zIndex: isFront ? 6 : 3,
-                  }}
-                >
-                  {/* Ground shadow */}
-                  <div
-                    style={{
-                      position: 'absolute',
-                      bottom: 2,
-                      left: '50%',
-                      transform: 'translateX(-50%)',
-                      width: 38,
-                      height: 10,
-                      borderRadius: '50%',
-                      background: 'rgba(10, 8, 6, 0.48)',
-                      filter: 'blur(2px)',
-                    }}
-                  />
-                  <motion.img
-                    src={h.assets.combat}
-                    alt={h.name}
-                    animate={
-                      isSkirmish
-                        ? {
-                            x: isFront ? [0, 26, 0] : [0, 6, 0],
-                            y: [0, -10, 0],
-                            rotate: isFront ? [0, 12, 0] : [0, -5, 0],
-                            scaleX: 1,
-                          }
-                        : {
-                            y: [0, -7, 0, -5, 0],
-                            rotate: facingLeft ? [-2, -6, -2] : [2, 6, 2],
-                            scaleX: facingLeft ? -1 : 1,
-                          }
-                    }
-                    transition={
-                      isSkirmish
-                        ? {
-                            duration: 0.55,
-                            delay: i * 0.08,
-                            repeat: 2,
-                            ease: 'easeOut',
-                          }
-                        : {
-                            duration: 0.72 + i * 0.06,
-                            repeat: Infinity,
-                            ease: 'easeInOut',
-                          }
-                    }
-                    style={{
-                      height: isFront ? 84 : 74,
-                      width: 'auto',
-                      objectFit: 'contain',
-                      filter: 'drop-shadow(0 5px 8px rgba(0,0,0,0.68))',
-                      display: 'block',
-                    }}
-                  />
-                </div>
-              );
-            })}
-          </motion.div>
-
-          {/* Roaming Patrol Monster Encounter (appears during skirmish and bursts into coins!) */}
-          <AnimatePresence>
-            {isSkirmish && (
-              <motion.div
-                key="patrol_enemy"
-                initial={{ opacity: 0, x: 42, scale: 0.75 }}
-                animate={{ opacity: 1, x: [0, -12, 6, -8, 0], scale: 1 }}
-                exit={{ opacity: 0, scale: 0.4, y: -16 }}
-                transition={{ duration: 0.45 }}
-                style={{
-                  position: 'absolute',
-                  right: 92,
-                  bottom: 22,
-                  zIndex: 7,
-                  pointerEvents: 'none',
-                }}
-              >
-                <img
-                  src={assetUrl('assets/enemies/thorn_stalker.png')}
-                  alt="Fera da Patrulha"
-                  style={{
-                    height: 76,
-                    width: 'auto',
-                    filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.75))',
-                  }}
-                />
-                {/* Combat spark slash burst on roaming monster */}
-                <motion.div
-                  animate={{ scale: [0.5, 1.4, 0.6], opacity: [0.95, 0.2, 0.95] }}
-                  transition={{ duration: 0.45, repeat: Infinity }}
-                  style={{
-                    position: 'absolute',
-                    left: 8,
-                    top: 12,
-                    width: 44,
-                    height: 44,
-                    borderRadius: '50%',
-                    background:
-                      'radial-gradient(circle, rgba(255,240,170,0.95) 0%, rgba(140,242,255,0.5) 48%, transparent 72%)',
-                  }}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {/* Single-Canvas Live Phaser 3 Patrol Stage (Real 14-Bone IK + Spritesheet Heroes & Animated Enemy!) */}
+          <CampaignPatrolStage heroIds={activeHeroIds} phase={patrolPhase} />
 
           {/* Flying Gold Coins arcing from patrol skirmish straight into the Corner AFK Chest! */}
           <AnimatePresence>

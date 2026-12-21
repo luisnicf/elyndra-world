@@ -6,6 +6,7 @@ import {
   IconCheck,
   IconSwords,
 } from '@/components/ui/ElyndraIcons';
+import { preloadRealmAssets } from '@/services/AssetPreloader';
 import { AudioService } from '@/services/AudioService';
 import { useGameStore } from '@/store/useGameStore';
 import { assetUrl } from '@/utils/assets';
@@ -31,30 +32,35 @@ export function TitleScreen() {
   const [loadProgress, setLoadProgress] = useState(0);
   const [loadMessage, setLoadMessage] = useState('Despertando o Reino de Elyndra...');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (entering) return;
     const cleaned = username.trim() || 'Guardião de Elyndra';
     setPlayerName(cleaned);
     AudioService.playReward();
     setEntering(true);
-    setLoadProgress(18);
+    setLoadProgress(4);
     setLoadMessage('Despertando o Reino de Elyndra...');
 
-    window.setTimeout(() => {
-      setLoadProgress(54);
-      setLoadMessage('Invocando heróis e relíquias...');
-    }, 260);
-    window.setTimeout(() => {
-      setLoadProgress(84);
-      setLoadMessage('Abrindo os Portões de Avalon...');
-    }, 560);
-    window.setTimeout(() => {
-      setLoadProgress(100);
-    }, 820);
+    const startedAt = performance.now();
+    await preloadRealmAssets(save.formation, (info) => {
+      setLoadProgress(info.percent);
+      setLoadMessage(info.label);
+    });
+
+    // Ensure graceful cinematic readability if all assets were already cached in memory
+    const elapsed = performance.now() - startedAt;
+    const minDisplayMs = 450;
+    if (elapsed < minDisplayMs) {
+      await new Promise((r) => window.setTimeout(r, minDisplayMs - elapsed));
+    }
+
+    setLoadProgress(100);
+    setLoadMessage('Portões de Avalon abertos!');
     window.setTimeout(() => {
       setEntering(false);
       navigate('campaign');
-    }, 1020);
+    }, 180);
   };
 
   return (
