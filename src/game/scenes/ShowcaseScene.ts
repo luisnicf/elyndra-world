@@ -169,7 +169,12 @@ export class ShowcaseScene extends Phaser.Scene {
     // 4. Create Skeletal Rig, State Machine, and VFX Controller
     this.charX = this.stageWidth / 2;
     this.rig = new SkeletalRig(this.scene.scene, this.rigConfig, this.charX, this.groundY, 1.0, 20);
-    this.vfx = new AnimationVfxController(this, 20);
+    this.vfx = new AnimationVfxController(
+      this,
+      20,
+      this.rigConfig.primaryColor,
+      this.rigConfig.magicColor
+    );
     this.sm = new AnimationStateMachine(this.rigConfig, 'idle');
 
     // Bind keyboard if available

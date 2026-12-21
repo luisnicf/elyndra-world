@@ -1,5 +1,6 @@
 import type { CharacterArchetype, CharacterRigConfig } from './types';
 import { AUREN_RIG_CONFIG } from './rigs/aurenRig';
+import { NYXEN_RIG_CONFIG } from './rigs/nyxenRig';
 
 export interface ArchetypeExpansionBlueprint {
   archetype: CharacterArchetype;
@@ -21,6 +22,7 @@ class CharacterRigRegistry {
 
   constructor() {
     this.register(AUREN_RIG_CONFIG);
+    this.register(NYXEN_RIG_CONFIG);
   }
 
   public register(config: CharacterRigConfig): void {
@@ -64,8 +66,8 @@ class CharacterRigRegistry {
       {
         archetype: 'rogue',
         label: 'Assassino / Ladino',
-        plannedRoster: ['Nyxen'],
-        rigStatus: 'planned',
+        plannedRoster: ['Nyxen (Piloto Validado)'],
+        rigStatus: 'pilot_ready',
       },
       {
         archetype: 'healer',

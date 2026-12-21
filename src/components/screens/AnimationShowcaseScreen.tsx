@@ -44,9 +44,15 @@ export function AnimationShowcaseScreen() {
   const stageHostRef = useRef<HTMLDivElement | null>(null);
   const bridgeRef = useRef<ShowcaseSceneBridge | null>(null);
 
+  const [rigId, setRigId] = useState<'nyxen' | 'auren'>('nyxen');
   const [tab, setTab] = useState<TabFilter>('combat');
   const [sprintMode, setSprintMode] = useState(false);
   const [showRoadmap, setShowRoadmap] = useState(false);
+
+  const activeRig = useMemo(
+    () => characterRigRegistry.get(rigId) ?? AUREN_RIG_CONFIG,
+    [rigId]
+  );
 
   const [snapshot, setSnapshot] = useState<ShowcaseStateSnapshot>({
     state: 'idle',
@@ -80,7 +86,7 @@ export function AnimationShowcaseScreen() {
     });
 
     game.scene.start('ShowcaseScene', {
-      rigConfig: AUREN_RIG_CONFIG,
+      rigConfig: activeRig,
       onReady: (bridge: ShowcaseSceneBridge) => {
         bridgeRef.current = bridge;
       },
@@ -93,15 +99,15 @@ export function AnimationShowcaseScreen() {
       bridgeRef.current = null;
       game.destroy(true);
     };
-  }, []);
+  }, [activeRig]);
 
   const visibleClips = useMemo(() => {
-    return ALL_ANIMATION_STATES.map((id) => AUREN_RIG_CONFIG.clips[id]).filter((clip) =>
+    return ALL_ANIMATION_STATES.map((id) => activeRig.clips[id]).filter((clip) =>
       tab === 'all' ? true : clip.category === tab
     );
-  }, [tab]);
+  }, [activeRig, tab]);
 
-  const activeClip = AUREN_RIG_CONFIG.clips[snapshot.state];
+  const activeClip = activeRig.clips[snapshot.state];
   const roadmap = useMemo(() => characterRigRegistry.getExpansionRoadmap(), []);
 
   const handlePlayState = (state: AnimationStateId) => {
@@ -184,36 +190,66 @@ export function AnimationShowcaseScreen() {
               ELYNDRA WORLD — ANIMATION SHOWCASE
             </div>
             <div style={{ fontSize: 10.5, color: '#8993A5' }}>
-              Piloto: <strong style={{ color: '#EDE8DC' }}>Auren · Bastilha do Sol</strong> · Rig 2D (9 ossos · 18 estados)
+              Piloto: <strong style={{ color: '#EDE8DC' }}>{activeRig.name} · {activeRig.title}</strong> · Rig 2D (9 ossos · 18 estados)
             </div>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => bridgeRef.current?.setShowBones(!snapshot.showBones)}
-          style={{
-            padding: '5px 8px',
-            borderRadius: 7,
-            border: snapshot.showBones
-              ? '1px solid #4EA8FF'
-              : '1px solid rgba(201,164,92,0.4)',
-            background: snapshot.showBones
-              ? 'rgba(78, 168, 255, 0.22)'
-              : 'rgba(14, 21, 34, 0.85)',
-            color: snapshot.showBones ? '#93C5FD' : '#C9A45C',
-            fontSize: 10,
-            fontWeight: 700,
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 4,
-            flexShrink: 0,
-          }}
-        >
-          <IconTarget size={12} />
-          Ossos
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+          {(['nyxen', 'auren'] as const).map((id) => {
+            const sel = rigId === id;
+            const accent = id === 'nyxen' ? '#9B6BFF' : '#F1D28A';
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  AudioService.playClick();
+                  setRigId(id);
+                }}
+                style={{
+                  padding: '5px 8px',
+                  borderRadius: 7,
+                  border: sel ? `1px solid ${accent}` : '1px solid rgba(201,164,92,0.32)',
+                  background: sel ? `${accent}28` : 'rgba(14, 21, 34, 0.85)',
+                  color: sel ? accent : '#8993A5',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  textTransform: 'capitalize',
+                }}
+              >
+                {id}
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => bridgeRef.current?.setShowBones(!snapshot.showBones)}
+            style={{
+              padding: '5px 8px',
+              borderRadius: 7,
+              border: snapshot.showBones
+                ? '1px solid #4EA8FF'
+                : '1px solid rgba(201,164,92,0.4)',
+              background: snapshot.showBones
+                ? 'rgba(78, 168, 255, 0.22)'
+                : 'rgba(14, 21, 34, 0.85)',
+              color: snapshot.showBones ? '#93C5FD' : '#C9A45C',
+              fontSize: 10,
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              flexShrink: 0,
+            }}
+          >
+            <IconTarget size={12} />
+            Ossos
+          </button>
+        </div>
       </div>
 
       {/* Enlarged Phaser 3 Interactive Animation Stage */}

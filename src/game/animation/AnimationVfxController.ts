@@ -73,6 +73,8 @@ export class AnimationVfxController {
   private trailActive = false;
   private trailColor = 0xf1d28a;
   private trailCoreColor = 0x4ea8ff;
+  private themePrimaryColor = 0xf1d28a;
+  private themeMagicColor = 0x4ea8ff;
 
   private shieldWardTimer = 0;
   private castRuneTimer = 0;
@@ -80,8 +82,10 @@ export class AnimationVfxController {
   private stunOrbitTimer = 0;
   private elapsedSec = 0;
 
-  constructor(scene: Phaser.Scene, baseDepth = 20) {
+  constructor(scene: Phaser.Scene, baseDepth = 20, primaryHex = '#F1D28A', magicHex = '#4EA8FF') {
     this.scene = scene;
+    this.themePrimaryColor = hexToColor(primaryHex, 0xf1d28a);
+    this.themeMagicColor = hexToColor(magicHex, 0x4ea8ff);
     this.backGfx = scene.add.graphics().setDepth(baseDepth - 4);
     this.frontGfx = scene.add.graphics().setDepth(baseDepth + 10);
     this.overlayGfx = scene.add.graphics().setDepth(baseDepth - 8);
@@ -129,7 +133,7 @@ export class AnimationVfxController {
       }
 
       case 'dodge_ghost': {
-        // Golden-blue arcane speed streaks + wind burst
+        const ghostPrimary = hexToColor(event.color, this.themeMagicColor);
         for (let i = 0; i < 14; i++) {
           const py = pos.y - 24 - Math.random() * 195;
           this.particles.push({
@@ -139,7 +143,7 @@ export class AnimationVfxController {
             vy: (Math.random() - 0.5) * 35,
             gravity: 0,
             size: 2.5 + Math.random() * 3.5,
-            color: i % 2 === 0 ? 0x4ea8ff : 0xf1d28a,
+            color: i % 2 === 0 ? ghostPrimary : this.themePrimaryColor,
             alpha: 0.9,
             age: 0,
             maxAge: 0.28 + Math.random() * 0.16,
@@ -152,8 +156,9 @@ export class AnimationVfxController {
 
       case 'slash_start': {
         this.trailActive = true;
-        this.trailColor = color;
-        this.trailCoreColor = event.color === '#4EA8FF' ? 0xffffff : 0x4ea8ff;
+        this.trailColor = hexToColor(event.color, this.themePrimaryColor);
+        this.trailCoreColor =
+          this.trailColor === this.themeMagicColor ? 0xffffff : this.themeMagicColor;
         break;
       }
 
@@ -518,10 +523,10 @@ export class AnimationVfxController {
       this.overlayGfx.fillStyle(0x050812, 0.42 * alpha);
       this.overlayGfx.fillRect(0, 0, cam.width, cam.height);
 
-      // Radiant sun-beam column behind Auren
-      this.backGfx.fillStyle(0xf1d28a, 0.14 * alpha);
+      // Radiant energy column behind character
+      this.backGfx.fillStyle(this.themePrimaryColor, 0.16 * alpha);
       this.backGfx.fillRect(pos.x - 86, 0, 172, pos.y + 12);
-      this.backGfx.fillStyle(0x4ea8ff, 0.12 * alpha);
+      this.backGfx.fillStyle(this.themeMagicColor, 0.14 * alpha);
       this.backGfx.fillRect(pos.x - 42, 0, 84, pos.y + 8);
     }
 
@@ -532,9 +537,9 @@ export class AnimationVfxController {
       const ry = 26;
       const rot = this.elapsedSec * 1.4;
 
-      this.backGfx.lineStyle(2.5, 0xf1d28a, 0.72 * a);
+      this.backGfx.lineStyle(2.5, this.themePrimaryColor, 0.72 * a);
       this.backGfx.strokeEllipse(pos.x, pos.y - 2, rx * 2, ry * 2);
-      this.backGfx.lineStyle(1.8, 0x4ea8ff, 0.62 * a);
+      this.backGfx.lineStyle(1.8, this.themeMagicColor, 0.62 * a);
       this.backGfx.strokeEllipse(pos.x, pos.y - 2, rx * 1.45, ry * 1.45);
 
       // Orbiting runic nodes
@@ -542,7 +547,7 @@ export class AnimationVfxController {
         const ang = rot + (Math.PI * 2 * i) / 6;
         const nx = pos.x + Math.cos(ang) * rx * 0.86;
         const ny = pos.y - 2 + Math.sin(ang) * ry * 0.86;
-        this.backGfx.fillStyle(i % 2 === 0 ? 0xf1d28a : 0x4ea8ff, 0.9 * a);
+        this.backGfx.fillStyle(i % 2 === 0 ? this.themePrimaryColor : this.themeMagicColor, 0.9 * a);
         this.backGfx.fillCircle(nx, ny, 4);
       }
     }
@@ -587,11 +592,11 @@ export class AnimationVfxController {
       const rx = 46 * pulse;
       const ry = 78 * pulse;
 
-      this.frontGfx.fillStyle(0x4ea8ff, 0.14 * a);
+      this.frontGfx.fillStyle(this.themeMagicColor, 0.14 * a);
       this.frontGfx.fillEllipse(cx, cy, rx * 2, ry * 2);
-      this.frontGfx.lineStyle(3, 0xf1d28a, 0.85 * a);
+      this.frontGfx.lineStyle(3, this.themePrimaryColor, 0.85 * a);
       this.frontGfx.strokeEllipse(cx, cy, rx * 2, ry * 2);
-      this.frontGfx.lineStyle(1.8, 0x4ea8ff, 0.85 * a);
+      this.frontGfx.lineStyle(1.8, this.themeMagicColor, 0.85 * a);
       this.frontGfx.strokeEllipse(cx, cy, rx * 1.55, ry * 1.55);
     }
 
